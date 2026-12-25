@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cosmic Store</title>
+  <style>
+:root{color-scheme:dark;--fundo:#000;--painel:#0b1020;--borda:#1c2947;--texto:#f2f6ff;--suave:#9aa8c4;--azul:#1f5eff;--ciano:#2ee6f6;--margem:clamp(16px,4vw,56px)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--fundo);color:var(--texto);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
+.topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:14px var(--margem);background:#000;border-bottom:1px solid var(--borda)}
+.logo{color:var(--texto);font-weight:800;font-size:1.3rem;text-decoration:none;border-bottom:3px solid var(--ciano)}
+#busca{flex:1;min-width:0;max-width:380px;margin-left:auto;padding:10px 16px;background:var(--painel);border:1px solid var(--borda);border-radius:999px}
+.btn{padding:11px 20px;border:1px solid var(--azul);border-radius:8px;background:var(--azul);color:#fff;font-weight:600}
+.btn:hover{filter:brightness(1.15)}
+.btn.secundario{background:transparent;border-color:var(--borda);color:var(--texto)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.preco,.qtd{color:var(--ciano);font-weight:700;font-variant-numeric:tabular-nums}
+.hero{display:flex;flex-wrap:wrap-reverse;align-items:center;gap:32px;padding:48px var(--margem);background:linear-gradient(110deg,#000 30%,#071a4a);border-bottom:1px solid var(--borda)}
+.hero-texto{flex:1 1 280px}
+.hero h1{font-size:clamp(2rem,5vw,3.4rem)}
+.hero .qtd{font-size:1.5rem;margin-top:8px}
+.hero .preco{font-size:1.8rem;color:var(--texto);margin:4px 0 20px}
+.hero-arte{flex:1 1 280px;max-width:520px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px}
+.capa{display:grid;place-items:center;width:100%;aspect-ratio:16/10;border:1px dashed #33518f;border-radius:8px;background:var(--painel);color:var(--suave);font-size:.8rem;overflow:hidden}
+.capa img{width:100%;height:100%;object-fit:cover}
+.fileira{position:relative;padding-top:32px}
+.fileira h2{font-size:1.25rem;padding:0 var(--margem)}
+.trilho{display:flex;gap:16px;overflow-x:auto;padding:14px var(--margem);scroll-snap-type:x mandatory;scroll-padding:0 var(--margem);scrollbar-width:none}
+.card{flex:0 0 clamp(165px,44vw,250px);scroll-snap-align:start;padding:10px;text-align:left;background:var(--painel);border:1px solid var(--borda);border-radius:12px;transition:transform .2s,border-color .2s}
+.card:hover,.card:focus-visible{transform:scale(1.04);border-color:var(--ciano)}
+.card h3{font-size:.95rem;font-weight:600;margin-top:10px}
+.card .qtd{display:block;font-size:1.25rem}
+.seta{position:absolute;top:calc(50% + 20px);z-index:2;width:40px;height:64px;border:1px solid var(--borda);border-radius:8px;background:#000d;font-size:1.8rem}
+.seta.esq{left:6px}.seta.dir{right:6px}
+@media(hover:none),(max-width:700px){.seta{display:none}}
+.vazio{padding:48px var(--margem);color:var(--suave)}
+dialog{background:var(--painel);color:var(--texto);border:1px solid var(--borda)}
+dialog::backdrop{background:#000c}
+.modal{margin:auto;width:min(480px,92vw);max-height:90dvh;padding:22px;border-radius:14px}
+.modal .capa{margin:14px 0}
+.dados{display:flex;gap:12px;margin-bottom:16px}
+.dados div{flex:1;padding:12px;border:1px solid var(--borda);border-radius:8px}
+.dados dt{color:var(--suave);font-size:.85rem}
+.dados dd{font-size:1.4rem}
+.info{white-space:pre-line;color:var(--suave);margin:6px 0 18px}
+.gaveta{margin:0 0 0 auto;width:min(400px,100vw);height:100dvh;max-height:100dvh;padding:20px}
+.gaveta[open]{display:flex;flex-direction:column;gap:14px}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#itens{flex:1;overflow-y:auto;list-style:none}
+#itens li{padding:14px 0;border-bottom:1px solid var(--borda)}
+#itens .btn{padding:4px 12px}
+.total{font-size:1.3rem}
+.ticket{border:1px dashed var(--ciano);border-radius:10px;padding:16px;margin:14px 0}
+.ticket pre{white-space:pre-wrap;font:inherit;user-select:all}
+@media(max-width:520px){.topo{flex-wrap:wrap;justify-content:space-between}#busca{order:3;flex-basis:100%;max-width:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.campos{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.campos input,.campos select{font:inherit;color:inherit;width:100%;padding:10px 14px;background:#000;border:1px solid var(--borda);border-radius:8px}
+.aviso,.erro{font-size:.85rem;color:var(--suave)}
+.erro{color:#ff8f8f;min-height:1.3em}
+.tag{display:inline-block;padding:2px 10px;border:1px solid currentColor;border-radius:999px;font-size:.85rem}
+.tag.cliente{color:var(--ciano)}.tag.vendedor{color:#6f9bff}.tag.admin{color:#fff;background:var(--azul)}
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <!-- Troque o nome/logo aqui -->
+    <a class="logo" href="#">Cosmic Store</a>
+    <input id="busca" type="search" placeholder="Buscar pacotes" aria-label="Buscar pacotes">
+    <button id="abrirConta" class="btn secundario">Entrar</button>
+    <button id="abrirCarrinho" class="btn secundario">Carrinho <span id="contador">0</span></button>
+  </header>
+
+  <main>
+    <section id="hero" class="hero"></section>
+    <div id="fileiras"></div>
+    <p id="vazio" class="vazio" hidden>Nenhum pacote encontrado. Tente buscar outro nome.</p>
+  </main>
+
+  <dialog id="detalhes" class="modal"></dialog>
+
+  <dialog id="carrinho" class="gaveta">
+    <div class="linha">
+      <h2>Seu carrinho</h2>
+      <button class="btn secundario" data-fechar aria-label="Fechar">✕</button>
+    </div>
+    <ul id="itens"></ul>
+    <div class="linha total"><span>Total</span><strong id="total"></strong></div>
+    <button id="finalizar" class="btn">Finalizar pedido</button>
+  </dialog>
+
+  <dialog id="resumo" class="modal"></dialog>
+  <dialog id="conta" class="modal"></dialog>
+
+  <!-- FUTURO: chat com bot (botão flutuante e janela) -->
+  <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
+  <script>
+// ===== PRODUTOS: edite aqui. FUTURO: carregar de um banco de dados =====
+// PREÇOS PROVISÓRIOS, atualizar depois: robux x R$ 0,040 (custo suposto) + 15% de margem.
+// imagem: deixe "" para o espaço reservado, ou coloque o caminho (ex.: "img/pacote.png")
+// infoExtra: troque em cada pacote pelo texto que quiser (use \n para nova linha)
+const INFO_PADRAO = "Prazo e forma de entrega: a definir.\nNunca pedimos a senha da sua conta.";
+const produtos = [
+  { id: 1, nome: "Primeiros Passos", categoria: "Iniciais", robux: 40, preco: 1.84, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 2, nome: "Recarga Rápida", categoria: "Iniciais", robux: 80, preco: 3.68, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 3, nome: "Pacote Inicial", categoria: "Iniciais", robux: 120, preco: 5.52, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
+  { id: 4, nome: "Kit Novato", categoria: "Iniciais", robux: 160, preco: 7.36, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 5, nome: "Recarga do Dia", categoria: "Iniciais", robux: 200, preco: 9.20, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 6, nome: "Kit Jogador", categoria: "Iniciais", robux: 240, preco: 11.04, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 7, nome: "Começo Forte", categoria: "Iniciais", robux: 320, preco: 14.72, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 8, nome: "Pacote Evolução", categoria: "Intermediários", robux: 400, preco: 18.40, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
+  { id: 9, nome: "Carga Extra", categoria: "Intermediários", robux: 500, preco: 23.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 10, nome: "Subindo de Nível", categoria: "Intermediários", robux: 600, preco: 27.60, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 11, nome: "Kit Aventura", categoria: "Intermediários", robux: 700, preco: 32.20, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
+  { id: 12, nome: "Carga Reforçada", categoria: "Intermediários", robux: 800, preco: 36.80, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 13, nome: "Pacote Destaque", categoria: "Intermediários", robux: 1000, preco: 46.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 14, nome: "Jogador Frequente", categoria: "Intermediários", robux: 1200, preco: 55.20, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 15, nome: "Mega Recarga", categoria: "Grandes", robux: 1500, preco: 69.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 16, nome: "Cofre Gamer", categoria: "Grandes", robux: 1700, preco: 78.20, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
+  { id: 17, nome: "Kit Veterano", categoria: "Grandes", robux: 2000, preco: 92.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 18, nome: "Carga Turbo", categoria: "Grandes", robux: 2500, preco: 115.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 19, nome: "Pacote Campeão", categoria: "Grandes", robux: 3000, preco: 138.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 20, nome: "Arsenal Completo", categoria: "Grandes", robux: 3500, preco: 161.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 21, nome: "Reserva de Temporada", categoria: "Grandes", robux: 4000, preco: 184.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 22, nome: "Pacote Elite", categoria: "Supremos", robux: 4500, preco: 207.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 23, nome: "Cofre Premium", categoria: "Supremos", robux: 5000, preco: 230.00, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
+  { id: 24, nome: "Pacote Mestre", categoria: "Supremos", robux: 6000, preco: 276.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 25, nome: "Carga Máxima", categoria: "Supremos", robux: 7500, preco: 345.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 26, nome: "Pacote Lendário", categoria: "Supremos", robux: 10000, preco: 460.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 27, nome: "Cofre Supremo", categoria: "Supremos", robux: 15000, preco: 690.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 28, nome: "Coleção Definitiva", categoria: "Supremos", robux: 22500, preco: 1035.00, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
+  { id: 29, nome: "Combo Duo", categoria: "Combos", robux: 280, preco: 12.88, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 30, nome: "Combo Trio", categoria: "Combos", robux: 880, preco: 40.48, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 31, nome: "Combo de Fim de Semana", categoria: "Combos", robux: 1360, preco: 62.56, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
+  { id: 32, nome: "Combo Esquadrão", categoria: "Combos", robux: 2280, preco: 104.88, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 33, nome: "Combo Turma", categoria: "Combos", robux: 3300, preco: 151.80, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 34, nome: "Combo Clã", categoria: "Combos", robux: 5250, preco: 241.50, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 35, nome: "Combo Torneio", categoria: "Combos", robux: 11000, preco: 506.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 36, nome: "Presente Gamer", categoria: "Especiais", robux: 100, preco: 4.60, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 37, nome: "Oferta Relâmpago", categoria: "Especiais", robux: 450, preco: 20.70, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 38, nome: "Edição de Férias", categoria: "Especiais", robux: 950, preco: 43.70, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 39, nome: "Especial de Aniversário", categoria: "Especiais", robux: 1750, preco: 80.50, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 40, nome: "Pacote Festa", categoria: "Especiais", robux: 2750, preco: 126.50, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 41, nome: "Especial de Temporada", categoria: "Especiais", robux: 5500, preco: 253.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
+  { id: 42, nome: "Edição Colecionador", categoria: "Especiais", robux: 8000, preco: 368.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" }
+];
+const HERO_ID = 28; // pacote do banner
+const CATEGORIAS = ["Destaques", "Iniciais", "Intermediários", "Grandes", "Supremos", "Combos", "Especiais"];
+const CHAVE = "minhaloja_carrinho_v2"; // chave nova: os ids antigos não valem mais
+
+const $ = (s) => document.querySelector(s);
+const dinheiro = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const porId = (id) => produtos.find((p) => p.id === Number(id));
+const robux = (q) => `${q.toLocaleString("pt-BR")} Robux`;
+const arte = (p) => `<div class="capa">${p.imagem ? `<img src="${p.imagem}" alt="${p.nome}">` : "Imagem em breve"}</div>`;
+
+// ===== CARRINHO (formato: { idDoProduto: quantidade }) =====
+let carrinho = carregar();
+
+function carregar() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE)) || {};
+    // ignora produtos que não existem mais e quantidades inválidas
+    return Object.fromEntries(Object.entries(salvo).filter(([id, q]) => porId(id) && Number.isInteger(q) && q > 0));
+  } catch { return {}; }
+}
+
+function alterar(id, delta) {
+  carrinho[id] = (carrinho[id] || 0) + delta;
+  if (carrinho[id] <= 0) delete carrinho[id];
+  try { localStorage.setItem(CHAVE, JSON.stringify(carrinho)); } catch {}
+  desenharCarrinho();
+}
+
+const itensDoCarrinho = () => Object.entries(carrinho).map(([id, qtd]) => ({ ...porId(id), qtd }));
+// soma em centavos para evitar erro de arredondamento
+const totalCarrinho = () => itensDoCarrinho().reduce((s, i) => s + Math.round(i.preco * 100) * i.qtd, 0) / 100;
+
+function desenharCarrinho() {
+  const itens = itensDoCarrinho();
+  $("#contador").textContent = itens.reduce((s, i) => s + i.qtd, 0);
+  $("#abrirCarrinho").setAttribute("aria-label", `Carrinho: ${$("#contador").textContent} itens`);
+  $("#itens").innerHTML = itens.map((i) => `
+    <li>
+      <div class="linha"><span>${i.nome} (${robux(i.robux)})</span><strong>${dinheiro(i.preco * i.qtd)}</strong></div>
+      <div class="linha">
+        <div>
+          <button class="btn secundario" data-menos="${i.id}" aria-label="Diminuir">−</button>
+          ${i.qtd}
+          <button class="btn secundario" data-add="${i.id}" aria-label="Aumentar">+</button>
+        </div>
+        <button class="btn secundario" data-remover="${i.id}">Remover</button>
+      </div>
+    </li>`).join("") || "<li>Seu carrinho está vazio. Escolha um pacote no catálogo.</li>";
+  $("#total").textContent = dinheiro(totalCarrinho());
+  $("#finalizar").disabled = !itens.length;
+}
+
+// ===== CATÁLOGO =====
+function desenharHero() {
+  const p = porId(HERO_ID) || produtos[0];
+  $("#hero").innerHTML = `
+    <div class="hero-texto">
+      <h1>${p.nome}</h1>
+      <p class="qtd">${robux(p.robux)}</p>
+      <p class="preco">${dinheiro(p.preco)}</p>
+      <div class="acoes">
+        <button class="btn" data-add="${p.id}">Adicionar ao carrinho</button>
+        <button class="btn secundario" data-ver="${p.id}">Ver detalhes</button>
+      </div>
+    </div>
+    <div class="hero-arte">${arte(p)}</div>`;
+}
+
+function desenharFileiras(termo = "") {
+  const limpar = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const busca = limpar(termo.trim());
+  const html = CATEGORIAS.map((cat) => {
+    const lista = produtos.filter((p) =>
+      (cat === "Destaques" ? p.destaque : p.categoria === cat) && limpar(`${p.nome} ${p.robux} robux`).includes(busca));
+    if (!lista.length) return "";
+    return `
+      <section class="fileira">
+        <h2>${cat}</h2>
+        <button class="seta esq" data-rolar="-1" aria-label="Anterior">‹</button>
+        <div class="trilho">${lista.map((p) => `
+          <button class="card" data-ver="${p.id}">
+            ${arte(p)}
+            <h3>${p.nome}</h3>
+            <span class="qtd">${robux(p.robux)}</span>
+          </button>`).join("")}
+        </div>
+        <button class="seta dir" data-rolar="1" aria-label="Próximo">›</button>
+      </section>`;
+  }).join("");
+  $("#fileiras").innerHTML = html;
+  $("#vazio").hidden = html !== "";
+  $("#hero").hidden = busca !== "";
+}
+
+function verDetalhes(id) {
+  const p = porId(id);
+  $("#detalhes").innerHTML = `
+    <div class="linha"><h2>${p.nome}</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
+    ${arte(p)}
+    <dl class="dados">
+      <div><dt>Você recebe</dt><dd class="qtd">${robux(p.robux)}</dd></div>
+      <div><dt>Preço</dt><dd class="preco">${dinheiro(p.preco)}</dd></div>
+    </dl>
+    <h3>Informações importantes</h3>
+    <p class="info">${p.infoExtra}</p>
+    <button class="btn" data-add="${p.id}" data-fechar>Adicionar ao carrinho</button>`;
+  $("#detalhes").showModal();
+}
+
+// ===== PEDIDO =====
+function finalizar() {
+  const ticket = `#TCK-${Math.floor(1000 + Math.random() * 9000)}`;
+  const texto = [`Cosmic Store - Pedido ${ticket}`, ...itensDoCarrinho().map((i) => `${i.qtd}x ${i.nome} (${robux(i.robux)}): ${dinheiro(i.preco * i.qtd)}`), `Total: ${dinheiro(totalCarrinho())}`].join("\n");
+  // FUTURO: salvar o ticket no banco (painel do vendedor)
+  // FUTURO: gerar Pix e receber o comprovante (validar sempre no servidor)
+  $("#resumo").innerHTML = `
+    <h2>Resumo do pedido</h2>
+    <div class="ticket"><pre>${texto}</pre></div>
+    <p>Este é um resumo de demonstração. Nenhum pagamento foi feito.</p>
+    <div class="acoes">
+      <button class="btn" id="copiar">Copiar resumo</button>
+      <button class="btn secundario" data-fechar>Fechar</button>
+    </div>`;
+  $("#carrinho").close();
+  $("#resumo").showModal();
+  $("#copiar").onclick = async (e) => {
+    const botao = e.target;
+    try {
+      await navigator.clipboard.writeText(texto);
+      botao.textContent = "Copiado";
+    } catch {
+      botao.textContent = "Toque no texto e copie";
+    }
+  };
+}
+
+// ===== AUTENTICAÇÃO (demonstração em localStorage) =====
+// FUTURO (Supabase): trocar o miolo destas funções por supabase.auth.
+// O tipo da conta deverá vir do servidor (tabela de perfis com RLS), nunca do navegador.
+const CHAVE_USUARIOS = "minhaloja_usuarios";
+const CHAVE_SESSAO = "minhaloja_sessao";
+const TIPOS = { cliente: "Cliente", vendedor: "Vendedor", admin: "Admin" };
+const AREAS = { cliente: "Seus pedidos aparecerão aqui.", vendedor: "Painel de tickets: em breve.", admin: "Gestão de produtos e usuários: em breve." };
+
+const ler = (chave, padrao) => { try { return JSON.parse(localStorage.getItem(chave)) || padrao; } catch { return padrao; } };
+const limparLogin = (t) => t.trim().toLowerCase();
+
+async function cifrar(senha) {
+  // só para a demonstração: sem crypto.subtle (arquivo local), usa um código simples
+  if (!window.crypto?.subtle) return "demo-" + [...senha].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(senha));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// FUTURO: supabase.auth.signUp()
+async function registrarUsuario({ nome, login, senha, tipo }) {
+  const usuarios = ler(CHAVE_USUARIOS, []);
+  login = limparLogin(login);
+  if (!nome.trim() || !login || senha.length < 4) throw new Error("Preencha tudo. A senha de teste precisa de 4 caracteres.");
+  if (usuarios.some((u) => u.login === login)) throw new Error("Essa conta já existe. Use Entrar.");
+  usuarios.push({ nome: nome.trim(), login, senha: await cifrar(senha), tipo: TIPOS[tipo] ? tipo : "cliente" });
+  localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(usuarios));
+  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(login));
+}
+
+// FUTURO: supabase.auth.signInWithPassword()
+async function fazerLogin(login, senha) {
+  const hash = await cifrar(senha);
+  const u = ler(CHAVE_USUARIOS, []).find((x) => x.login === limparLogin(login) && x.senha === hash);
+  if (!u) throw new Error("Usuário ou senha incorretos.");
+  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(u.login));
+}
+
+// FUTURO: supabase.auth.signOut()
+function sair() { localStorage.removeItem(CHAVE_SESSAO); }
+
+// FUTURO: supabase.auth.getUser() + tabela de perfis
+function getUsuarioAtual() {
+  const login = ler(CHAVE_SESSAO, null);
+  return ler(CHAVE_USUARIOS, []).find((u) => u.login === login) || null;
+}
+
+// ===== TELAS DE CONTA =====
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function atualizarBotaoConta() {
+  const u = getUsuarioAtual();
+  $("#abrirConta").textContent = u ? u.nome.split(" ")[0] : "Entrar";
+}
+
+function telaConta(cadastro = false) {
+  const u = getUsuarioAtual();
+  const topo = (titulo) => `<div class="linha"><h2>${titulo}</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>`;
+  if (u) {
+    $("#conta").innerHTML = `${topo("Seu perfil")}
+      <p><strong>${esc(u.nome)}</strong><br>${esc(u.login)}</p>
+      <p><span class="tag ${esc(u.tipo)}">${TIPOS[u.tipo]}</span></p>
+      <p>${AREAS[u.tipo]}</p>
+      <button class="btn" id="sair">Sair</button>`;
+    $("#sair").onclick = () => { sair(); atualizarBotaoConta(); telaConta(); };
+    return;
+  }
+  $("#conta").innerHTML = `${topo(cadastro ? "Criar conta" : "Entrar")}
+    <p class="aviso">Ambiente de demonstração da Cosmic Store. Não use uma senha real. Os dados ficam só neste navegador.</p>
+    <form class="campos">
+      ${cadastro ? '<input name="nome" placeholder="Nome" required>' : ""}
+      <input name="login" placeholder="E-mail ou usuário" required>
+      <input name="senha" type="password" placeholder="Senha de teste" autocomplete="off" required>
+      ${cadastro ? `<label class="aviso">Tipo de conta (somente para teste)<select name="tipo">${Object.entries(TIPOS).map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>` : ""}
+      <p class="erro" role="alert"></p>
+      <button class="btn">${cadastro ? "Criar conta" : "Entrar"}</button>
+    </form>
+    <button class="btn secundario" id="trocar">${cadastro ? "Já tenho conta" : "Criar conta"}</button>`;
+  $("#trocar").onclick = () => telaConta(!cadastro);
+  $("#conta form").onsubmit = async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    try {
+      if (cadastro) await registrarUsuario(d); else await fazerLogin(d.login, d.senha);
+      atualizarBotaoConta();
+      telaConta();
+    } catch (erro) {
+      $("#conta .erro").textContent = erro.message;
+    }
+  };
+}
+
+// ===== EVENTOS =====
+document.addEventListener("click", (e) => {
+  // clique no fundo escuro fecha a janela
+  if (e.target.tagName === "DIALOG") {
+    const r = e.target.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
+    return;
+  }
+  const b = e.target.closest("button");
+  if (!b) return;
+  const { add, menos, remover, ver, rolar } = b.dataset;
+  if (add) alterar(add, 1);
+  if (menos) alterar(menos, -1);
+  if (remover) alterar(remover, -carrinho[remover]);
+  if (ver) verDetalhes(ver);
+  if (rolar) {
+    const trilho = b.parentElement.querySelector(".trilho");
+    trilho.scrollBy({ left: rolar * trilho.clientWidth * 0.8, behavior: "smooth" });
+  }
+  if ("fechar" in b.dataset) b.closest("dialog").close();
+});
+$("#abrirCarrinho").onclick = () => $("#carrinho").showModal();
+$("#finalizar").onclick = finalizar;
+$("#abrirConta").onclick = () => { telaConta(); $("#conta").showModal(); };
+$("#busca").oninput = (e) => desenharFileiras(e.target.value);
+
+desenharHero();
+desenharFileiras();
+desenharCarrinho();
+atualizarBotaoConta();
+  </script>
+</body>
+</html>
