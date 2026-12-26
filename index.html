@@ -13,7 +13,8 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
 h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
-.topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:14px var(--margem);background:#000;border-bottom:1px solid var(--borda)}
+.topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:14px var(--margem);background:#000;border-bottom:1px solid var(--borda);transition:transform .25s ease}
+.topo.escondida{transform:translateY(-100%)}
 .logo{color:var(--texto);font-weight:800;font-size:1.3rem;text-decoration:none;border-bottom:3px solid var(--ciano)}
 #busca{flex:1;min-width:0;max-width:380px;margin-left:auto;padding:10px 16px;background:var(--painel);border:1px solid var(--borda);border-radius:999px}
 .btn{padding:11px 20px;border:1px solid var(--azul);border-radius:8px;background:var(--azul);color:#fff;font-weight:600}
@@ -67,6 +68,13 @@ dialog::backdrop{background:#000c}
 .erro{color:#ff8f8f;min-height:1.3em}
 .tag{display:inline-block;padding:2px 10px;border:1px solid currentColor;border-radius:999px;font-size:.85rem}
 .tag.cliente{color:var(--ciano)}.tag.vendedor{color:#6f9bff}.tag.admin{color:#fff;background:var(--azul)}
+#abrirMenu{font-size:1.3rem;line-height:1;padding:9px 14px}
+#menu nav{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+#menu nav button{text-align:left;padding:13px 4px;background:none;border:0;border-bottom:1px solid var(--borda)}
+#menu nav button:hover{color:var(--ciano)}
+.fileira{scroll-margin-top:110px}
+.fileira .nada{padding:14px var(--margem);color:var(--suave)}
+s{color:var(--suave);font-size:.9rem;margin-right:6px}
   </style>
 </head>
 <body>
@@ -74,9 +82,15 @@ dialog::backdrop{background:#000c}
     <!-- Troque o nome/logo aqui -->
     <a class="logo" href="#">Cosmic Store</a>
     <input id="busca" type="search" placeholder="Buscar pacotes" aria-label="Buscar pacotes">
-    <button id="abrirConta" class="btn secundario">Entrar</button>
     <button id="abrirCarrinho" class="btn secundario">Carrinho <span id="contador">0</span></button>
+    <button id="abrirMenu" class="btn secundario" aria-label="Abrir menu">☰</button>
   </header>
+
+  <dialog id="menu" class="gaveta">
+    <div class="linha"><h2>Menu</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
+    <nav id="navMenu"></nav>
+    <button id="abrirConta" class="btn">Entrar / Criar conta</button>
+  </dialog>
 
   <main>
     <section id="hero" class="hero"></section>
@@ -101,7 +115,13 @@ dialog::backdrop{background:#000c}
 
   <!-- FUTURO: chat com bot (botão flutuante e janela) -->
   <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+const SUPABASE_URL = "https://mymtkjwctgmyeqimgpcp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_JFHVHHedFmETcOrSpZowqA_JTx4KvGT"; // chave pública: a proteção vem do RLS
+// se a biblioteca não carregar (sem internet), a vitrine continua funcionando
+const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
 // ===== PRODUTOS: edite aqui. FUTURO: carregar de um banco de dados =====
 // PREÇOS PROVISÓRIOS, atualizar depois: robux x R$ 0,040 (custo suposto) + 15% de margem.
 // imagem: deixe "" para o espaço reservado, ou coloque o caminho (ex.: "img/pacote.png")
@@ -152,7 +172,22 @@ const produtos = [
   { id: 42, nome: "Edição Colecionador", categoria: "Especiais", robux: 8000, preco: 368.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" }
 ];
 const HERO_ID = 28; // pacote do banner
-const CATEGORIAS = ["Destaques", "Iniciais", "Intermediários", "Grandes", "Supremos", "Combos", "Especiais"];
+// ===== SEÇÕES: edite as listas de ids =====
+const EM_ALTA = [2, 6, 13, 15, 29, 37];
+const MENOS_DESTAQUE = [1, 4, 5, 14, 24, 36];
+const DESCONTOS = {}; // id: porcentagem. Ex.: { 8: 10 }. Só cadastre descontos reais.
+produtos.forEach((p) => {
+  if (!DESCONTOS[p.id]) return;
+  p.precoAntigo = p.preco;
+  p.preco = Math.round(p.preco * (100 - DESCONTOS[p.id])) / 100;
+});
+const CATEGORIAS = ["Destaques", "Em alta", "Iniciais", "Intermediários", "Grandes", "Supremos", "Combos", "Especiais", "Com desconto", "Menos destaque"];
+const pertence = (p, cat) =>
+  cat === "Destaques" ? p.destaque :
+  cat === "Em alta" ? EM_ALTA.includes(p.id) :
+  cat === "Menos destaque" ? MENOS_DESTAQUE.includes(p.id) :
+  cat === "Com desconto" ? Boolean(p.precoAntigo) :
+  p.categoria === cat;
 const CHAVE = "minhaloja_carrinho_v2"; // chave nova: os ids antigos não valem mais
 
 const $ = (s) => document.querySelector(s);
@@ -222,12 +257,13 @@ function desenharHero() {
 function desenharFileiras(termo = "") {
   const limpar = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const busca = limpar(termo.trim());
-  const html = CATEGORIAS.map((cat) => {
+  const html = CATEGORIAS.map((cat, n) => {
     const lista = produtos.filter((p) =>
-      (cat === "Destaques" ? p.destaque : p.categoria === cat) && limpar(`${p.nome} ${p.robux} robux`).includes(busca));
-    if (!lista.length) return "";
+      pertence(p, cat) && limpar(`${p.nome} ${p.robux} robux`).includes(busca));
+    if (!lista.length) return cat === "Com desconto" && !busca
+      ? `<section class="fileira" id="sec-${n}"><h2>${cat}</h2><p class="nada">Nenhum pacote com desconto no momento.</p></section>` : "";
     return `
-      <section class="fileira">
+      <section class="fileira" id="sec-${n}">
         <h2>${cat}</h2>
         <button class="seta esq" data-rolar="-1" aria-label="Anterior">‹</button>
         <div class="trilho">${lista.map((p) => `
@@ -252,7 +288,7 @@ function verDetalhes(id) {
     ${arte(p)}
     <dl class="dados">
       <div><dt>Você recebe</dt><dd class="qtd">${robux(p.robux)}</dd></div>
-      <div><dt>Preço</dt><dd class="preco">${dinheiro(p.preco)}</dd></div>
+      <div><dt>Preço</dt><dd class="preco">${p.precoAntigo ? `<s>${dinheiro(p.precoAntigo)}</s>` : ""}${dinheiro(p.preco)}</dd></div>
     </dl>
     <h3>Informações importantes</h3>
     <p class="info">${p.infoExtra}</p>
@@ -261,15 +297,36 @@ function verDetalhes(id) {
 }
 
 // ===== PEDIDO =====
-function finalizar() {
+async function salvarPedidoSupabase(ticket, itens, total) {
+  if (!db) throw new Error("Supabase indisponível");
+  const { error } = await db.from("pedidos").insert([{
+    pacote: itens.map((i) => `${i.qtd}x ${i.nome} (${robux(i.robux)})`).join(", "),
+    valor: total,
+    status: "pendente",
+    ticket_codigo: ticket
+  }]);
+  if (error) throw error;
+}
+
+async function finalizar() {
+  const itens = itensDoCarrinho();
+  if (!itens.length) return;
+  $("#finalizar").disabled = true;
   const ticket = `#TCK-${Math.floor(1000 + Math.random() * 9000)}`;
   const texto = [`Cosmic Store - Pedido ${ticket}`, ...itensDoCarrinho().map((i) => `${i.qtd}x ${i.nome} (${robux(i.robux)}): ${dinheiro(i.preco * i.qtd)}`), `Total: ${dinheiro(totalCarrinho())}`].join("\n");
-  // FUTURO: salvar o ticket no banco (painel do vendedor)
+  let statusBanco = "Pedido salvo no banco.";
+  try {
+    await salvarPedidoSupabase(ticket, itens, totalCarrinho());
+  } catch (erro) {
+    console.error("Erro ao salvar pedido:", erro);
+    statusBanco = "Não foi possível salvar o pedido no banco agora.";
+  }
+  $("#finalizar").disabled = false;
   // FUTURO: gerar Pix e receber o comprovante (validar sempre no servidor)
   $("#resumo").innerHTML = `
     <h2>Resumo do pedido</h2>
     <div class="ticket"><pre>${texto}</pre></div>
-    <p>Este é um resumo de demonstração. Nenhum pagamento foi feito.</p>
+    <p class="aviso">${statusBanco} Nenhum pagamento foi feito.</p>
     <div class="acoes">
       <button class="btn" id="copiar">Copiar resumo</button>
       <button class="btn secundario" data-fechar>Fechar</button>
@@ -287,96 +344,144 @@ function finalizar() {
   };
 }
 
-// ===== AUTENTICAÇÃO (demonstração em localStorage) =====
-// FUTURO (Supabase): trocar o miolo destas funções por supabase.auth.
-// O tipo da conta deverá vir do servidor (tabela de perfis com RLS), nunca do navegador.
-const CHAVE_USUARIOS = "minhaloja_usuarios";
-const CHAVE_SESSAO = "minhaloja_sessao";
-const TIPOS = { cliente: "Cliente", vendedor: "Vendedor", admin: "Admin" };
-const AREAS = { cliente: "Seus pedidos aparecerão aqui.", vendedor: "Painel de tickets: em breve.", admin: "Gestão de produtos e usuários: em breve." };
+// ===== AUTENTICAÇÃO (Supabase Auth + tabela perfis) =====
+// O perfil é criado por um gatilho no banco (supabase_perfis.sql), sempre como cliente.
+const REGRA_USUARIO = /^[A-Za-z_]{3,}$/;
 
-const ler = (chave, padrao) => { try { return JSON.parse(localStorage.getItem(chave)) || padrao; } catch { return padrao; } };
-const limparLogin = (t) => t.trim().toLowerCase();
+// apaga as contas de teste antigas que ficavam no navegador
+try { ["minhaloja_usuarios", "minhaloja_sessao"].forEach((c) => localStorage.removeItem(c)); } catch {}
 
-async function cifrar(senha) {
-  // só para a demonstração: sem crypto.subtle (arquivo local), usa um código simples
-  if (!window.crypto?.subtle) return "demo-" + [...senha].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(senha));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+function exigirBanco() {
+  if (!db) throw new Error("Sem conexão com o servidor. Verifique a internet e recarregue.");
 }
 
-// FUTURO: supabase.auth.signUp()
-async function registrarUsuario({ nome, login, senha, tipo }) {
-  const usuarios = ler(CHAVE_USUARIOS, []);
-  login = limparLogin(login);
-  if (!nome.trim() || !login || senha.length < 4) throw new Error("Preencha tudo. A senha de teste precisa de 4 caracteres.");
-  if (usuarios.some((u) => u.login === login)) throw new Error("Essa conta já existe. Use Entrar.");
-  usuarios.push({ nome: nome.trim(), login, senha: await cifrar(senha), tipo: TIPOS[tipo] ? tipo : "cliente" });
-  localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(usuarios));
-  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(login));
+async function registrarUsuario({ nome, nome_usuario, email, senha }) {
+  exigirBanco();
+  const usuario = nome_usuario.trim();
+  if (!nome.trim()) throw new Error("Informe seu nome.");
+  if (!REGRA_USUARIO.test(usuario)) throw new Error("Nome de usuário: mínimo de 3 caracteres, apenas letras sem acento e _.");
+  if (senha.length < 6) throw new Error("A senha precisa de pelo menos 6 caracteres.");
+
+  const livre = await db.rpc("nome_usuario_disponivel", { nome: usuario });
+  if (livre.error) throw livre.error;
+  if (!livre.data) throw new Error("Esse nome de usuário já existe.");
+
+  const { data, error } = await db.auth.signUp({
+    email: email.trim(),
+    password: senha,
+    options: {
+      data: { nome: nome.trim(), nome_usuario: usuario.toLowerCase() },
+      emailRedirectTo: location.protocol.startsWith("http") ? location.origin + location.pathname : undefined
+    }
+  });
+  if (error) throw error;
+  if (data.user && data.user.identities?.length === 0) throw new Error("Esse e-mail já tem conta. Use Entrar.");
+  return Boolean(data.session); // false = falta confirmar o e-mail
 }
 
-// FUTURO: supabase.auth.signInWithPassword()
-async function fazerLogin(login, senha) {
-  const hash = await cifrar(senha);
-  const u = ler(CHAVE_USUARIOS, []).find((x) => x.login === limparLogin(login) && x.senha === hash);
-  if (!u) throw new Error("Usuário ou senha incorretos.");
-  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(u.login));
+async function fazerLogin(email, senha) {
+  exigirBanco();
+  const { error } = await db.auth.signInWithPassword({ email: email.trim(), password: senha });
+  if (error) throw error;
 }
 
-// FUTURO: supabase.auth.signOut()
-function sair() { localStorage.removeItem(CHAVE_SESSAO); }
+async function sair() {
+  if (db) await db.auth.signOut();
+}
 
-// FUTURO: supabase.auth.getUser() + tabela de perfis
-function getUsuarioAtual() {
-  const login = ler(CHAVE_SESSAO, null);
-  return ler(CHAVE_USUARIOS, []).find((u) => u.login === login) || null;
+async function getUsuarioAtual() {
+  if (!db) return null;
+  const { data } = await db.auth.getSession();
+  const user = data.session?.user;
+  if (!user) return null;
+  const perfil = await db.from("perfis").select("nome, nome_usuario").eq("user_id", user.id).maybeSingle();
+  const info = perfil.data || user.user_metadata || {};
+  return { nome: info.nome || "Cliente", nome_usuario: info.nome_usuario || "", email: user.email };
 }
 
 // ===== TELAS DE CONTA =====
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-function atualizarBotaoConta() {
-  const u = getUsuarioAtual();
-  $("#abrirConta").textContent = u ? u.nome.split(" ")[0] : "Entrar";
+function traduzirErro(erro) {
+  const m = erro.message || "";
+  if (/invalid login/i.test(m)) return "E-mail ou senha incorretos.";
+  if (/not confirmed/i.test(m)) return "Confirme seu e-mail antes de entrar.";
+  if (/not authorized/i.test(m)) return "O Supabase não pode enviar e-mail para este endereço (falta configurar o envio).";
+  if (/rate limit/i.test(m)) return "Muitas tentativas. Aguarde e tente de novo.";
+  if (/database error/i.test(m)) return "Não foi possível criar o perfil. Confira o nome de usuário.";
+  return m || "Não deu certo. Tente de novo.";
 }
 
-function telaConta(cadastro = false) {
-  const u = getUsuarioAtual();
+async function atualizarBotaoConta() {
+  const u = await getUsuarioAtual();
+  $("#abrirConta").textContent = u ? `Minha conta (${u.nome.split(" ")[0]})` : "Entrar / Criar conta";
+}
+
+async function telaConta(cadastro = false) {
+  const u = await getUsuarioAtual();
   const topo = (titulo) => `<div class="linha"><h2>${titulo}</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>`;
   if (u) {
     $("#conta").innerHTML = `${topo("Seu perfil")}
-      <p><strong>${esc(u.nome)}</strong><br>${esc(u.login)}</p>
-      <p><span class="tag ${esc(u.tipo)}">${TIPOS[u.tipo]}</span></p>
-      <p>${AREAS[u.tipo]}</p>
+      <p><strong>${esc(u.nome)}</strong><br>${u.nome_usuario ? `@${esc(u.nome_usuario)}<br>` : ""}${esc(u.email)}</p>
+      <p><span class="tag cliente">Cliente</span></p>
       <button class="btn" id="sair">Sair</button>`;
-    $("#sair").onclick = () => { sair(); atualizarBotaoConta(); telaConta(); };
+    $("#sair").onclick = async () => { await sair(); await telaConta(); };
     return;
   }
   $("#conta").innerHTML = `${topo(cadastro ? "Criar conta" : "Entrar")}
-    <p class="aviso">Ambiente de demonstração da Cosmic Store. Não use uma senha real. Os dados ficam só neste navegador.</p>
+    <p class="aviso">Loja em fase de testes. Use uma senha diferente da sua conta Roblox.</p>
     <form class="campos">
-      ${cadastro ? '<input name="nome" placeholder="Nome" required>' : ""}
-      <input name="login" placeholder="E-mail ou usuário" required>
-      <input name="senha" type="password" placeholder="Senha de teste" autocomplete="off" required>
-      ${cadastro ? `<label class="aviso">Tipo de conta (somente para teste)<select name="tipo">${Object.entries(TIPOS).map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>` : ""}
+      ${cadastro ? `<input name="nome" placeholder="Nome" maxlength="60" autocomplete="name" required>
+      <input name="nome_usuario" placeholder="Nome de usuário (letras e _)" maxlength="30" autocapitalize="none" autocomplete="username" required>` : ""}
+      <input name="email" type="email" placeholder="E-mail" autocomplete="email" required>
+      <input name="senha" type="password" placeholder="Senha (mínimo 6)" autocomplete="${cadastro ? "new-password" : "current-password"}" required>
       <p class="erro" role="alert"></p>
       <button class="btn">${cadastro ? "Criar conta" : "Entrar"}</button>
     </form>
-    <button class="btn secundario" id="trocar">${cadastro ? "Já tenho conta" : "Criar conta"}</button>`;
+    <button class="btn secundario" id="trocar">${cadastro ? "Já tem uma conta? Entrar." : "Não tem uma conta ainda? Crie uma."}</button>`;
   $("#trocar").onclick = () => telaConta(!cadastro);
   $("#conta form").onsubmit = async (e) => {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.target));
+    const form = e.target;
+    const botao = form.querySelector("button");
+    const aviso = form.querySelector(".erro");
+    const d = Object.fromEntries(new FormData(form));
+    botao.disabled = true;
+    aviso.textContent = "";
     try {
-      if (cadastro) await registrarUsuario(d); else await fazerLogin(d.login, d.senha);
-      atualizarBotaoConta();
-      telaConta();
+      if (!cadastro) await fazerLogin(d.email, d.senha);
+      else if (!(await registrarUsuario(d))) {
+        aviso.textContent = "Conta criada. Abra o link enviado ao seu e-mail e depois entre.";
+        return;
+      }
+      await telaConta();
     } catch (erro) {
-      $("#conta .erro").textContent = erro.message;
+      aviso.textContent = traduzirErro(erro);
+      botao.disabled = false;
     }
   };
 }
+
+// atualiza o menu quando alguém entra ou sai (setTimeout evita travar o Supabase)
+db?.auth.onAuthStateChange(() => setTimeout(atualizarBotaoConta, 0));
+
+// ===== MENU =====
+$("#navMenu").innerHTML = CATEGORIAS.map((c, n) => `<button data-secao="${n}">${c}</button>`).join("");
+
+function irParaSecao(n) {
+  $("#menu").close();
+  if ($("#busca").value) { $("#busca").value = ""; desenharFileiras(); }
+  requestAnimationFrame(() => document.getElementById(`sec-${n}`)?.scrollIntoView({ behavior: "smooth" }));
+}
+
+// Barra superior: esconde ao descer e reaparece ao subir um pouco
+let ultimoScrollY = window.scrollY;
+window.addEventListener("scroll", () => {
+  const y = window.scrollY;
+  if (y <= 24 || y < ultimoScrollY - 4) $(".topo").classList.remove("escondida");
+  else if (y > ultimoScrollY + 6) $(".topo").classList.add("escondida");
+  ultimoScrollY = y;
+}, { passive: true });
 
 // ===== EVENTOS =====
 document.addEventListener("click", (e) => {
@@ -388,7 +493,8 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest("button");
   if (!b) return;
-  const { add, menos, remover, ver, rolar } = b.dataset;
+  const { add, menos, remover, ver, rolar, secao } = b.dataset;
+  if (secao) irParaSecao(secao);
   if (add) alterar(add, 1);
   if (menos) alterar(menos, -1);
   if (remover) alterar(remover, -carrinho[remover]);
@@ -401,7 +507,8 @@ document.addEventListener("click", (e) => {
 });
 $("#abrirCarrinho").onclick = () => $("#carrinho").showModal();
 $("#finalizar").onclick = finalizar;
-$("#abrirConta").onclick = () => { telaConta(); $("#conta").showModal(); };
+$("#abrirMenu").onclick = () => $("#menu").showModal();
+$("#abrirConta").onclick = async () => { $("#menu").close(); await telaConta(); $("#conta").showModal(); };
 $("#busca").oninput = (e) => desenharFileiras(e.target.value);
 
 desenharHero();
