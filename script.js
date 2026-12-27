@@ -327,6 +327,7 @@ function traduzirErro(erro) {
 async function atualizarBotaoConta() {
   const u = await getUsuarioAtual();
   $("#abrirConta").textContent = u ? "Configurações da conta" : "Entrar / Criar conta";
+  mostrarAcesso(u ? await meuCargo() : null);
 }
 
 // ----- Entrar / Criar conta -----
@@ -429,21 +430,57 @@ function passoExclusao(passo) {
   $("#passoSenha .erro").textContent = "";
 }
 
+const SISTEMAS = {
+  vendedor: { nome: "Sistema Vendedor", abas: { futuro: "Tickets e bots" } },
+  admin: { nome: "Sistema Admin", abas: { equipe: "Vendedores", futuro: "Tickets e bots" } },
+  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", futuro: "Tickets e bots" } }
+};
+
+// o cargo sempre vem do banco; esconder botões é só visual, o RLS é que protege
+async function meuCargo() {
+  if (!db) return null;
+  const { data, error } = await db.rpc("meu_cargo");
+  return error ? null : data;
+}
+
+function mostrarAcesso(cargo) {
+  document.querySelectorAll("[data-sistema]").forEach((b) => {
+    b.hidden = !SISTEMAS[cargo];
+    b.textContent = SISTEMAS[cargo]?.nome || "";
+  });
+}
+
+let pedidoPagina = 0;
 async function mostrarPagina() {
-  const u = location.hash === "#conta" ? await getUsuarioAtual() : null;
-  $("main").hidden = Boolean(u);
-  $("#paginaConta").hidden = !u;
-  if (!u) return;
-  $("#pNome").textContent = u.nome;
-  $("#pUsuario").textContent = u.nome_usuario ? `@${u.nome_usuario}` : "-";
-  $("#pEmail").textContent = u.email;
-  passoExclusao(0);
-  carregarCargo();
-  window.scrollTo(0, 0);
+  const pedido = ++pedidoPagina;
+  const rota = location.hash;
+  const privada = rota === "#conta" || rota === "#sistema";
+  const u = privada ? await getUsuarioAtual() : null;
+  const cargo = u ? await meuCargo() : null;
+  if (pedido !== pedidoPagina) return; // a pessoa já mudou de tela
+
+  const sistema = Boolean(u && rota === "#sistema" && SISTEMAS[cargo]);
+  const conta = Boolean(u && !sistema);
+  $("main").hidden = sistema || conta;
+  $("#paginaConta").hidden = !conta;
+  $("#paginaSistema").hidden = !sistema;
+  document.body.classList.toggle("fora", sistema || conta);
+  if (u) mostrarAcesso(cargo);
+  if (sistema) abrirSistema(cargo);
+  if (conta) {
+    $("#pNome").textContent = u.nome;
+    $("#pUsuario").textContent = u.nome_usuario ? `@${u.nome_usuario}` : "-";
+    $("#pEmail").textContent = u.email;
+    $("#pCargo").textContent = CARGOS[cargo]?.nome || "-";
+    passoExclusao(0);
+  }
+  if (sistema || conta) window.scrollTo(0, 0);
 }
 
 function irParaLoja() {
-  if (location.hash === "#conta") history.replaceState(null, "", location.pathname + location.search);
+  if (location.hash === "#conta" || location.hash === "#sistema") {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   mostrarPagina();
 }
 
@@ -458,7 +495,11 @@ async function excluirConta(senha) {
 }
 
 window.addEventListener("hashchange", mostrarPagina);
-$("#voltarLoja").onclick = irParaLoja;
+document.querySelectorAll("[data-loja]").forEach((b) => (b.onclick = irParaLoja));
+document.querySelectorAll("[data-sistema]").forEach((b) => (b.onclick = () => {
+  $("#menu").close();
+  location.hash = "sistema";
+}));
 $("#sair").onclick = async () => { await sair(); irParaLoja(); atualizarBotaoConta(); };
 $("#pedirExclusao").onclick = () => passoExclusao(1);
 $("#simExcluir").onclick = () => passoExclusao(2);
@@ -580,18 +621,6 @@ async function chamar(funcao, dados) {
   return data;
 }
 
-async function carregarCargo() {
-  $("#gestao").hidden = true;
-  $("#pCargo").textContent = "...";
-  const { data: cargo, error } = await db.rpc("meu_cargo");
-  $("#pCargo").textContent = error ? "-" : CARGOS[cargo]?.nome || "-";
-  if (cargo !== "super_admin") return;
-  $("#gestao").hidden = false;
-  preencherCargo();
-  listarContas();
-  listarAvisos();
-}
-
 // ----- Super admin -----
 const formPromo = $("#formPromo");
 
@@ -608,20 +637,79 @@ function preencherCargo() {
   }));
 }
 
+const linha = (texto) => Object.assign(document.createElement("p"), { className: "item", textContent: texto });
+
+function abrirSistema(cargo) {
+  const { nome, abas } = SISTEMAS[cargo];
+  $("#sisTitulo").textContent = nome;
+  const abrirAba = (id) => {
+    document.querySelectorAll("[data-painel]").forEach((p) => (p.hidden = p.dataset.painel !== id));
+    $("#abas").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.aba === id));
+    if (id === "avisos") { listarAvisos(); listarConvites(); }
+    if (id === "equipe") listarEquipe();
+  };
+  $("#abas").replaceChildren(...Object.entries(abas).map(([id, rotulo]) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: rotulo });
+    b.dataset.aba = id;
+    b.onclick = () => abrirAba(id);
+    return b;
+  }));
+  abrirAba(Object.keys(abas)[0]);
+  if (cargo === "super_admin") {
+    formPromo.reset();
+    formPromo.elements.alvo.value = "";
+    formPromo.querySelector(".erro").textContent = "";
+    preencherCargo();
+    listarContas();
+  }
+}
+
+let pedidoBusca = 0;
 async function listarContas() {
-  let consulta = db.from("perfis").select("user_id, nome_usuario, email, tipo_conta")
-    .not("user_id", "is", null).neq("tipo_conta", "super_admin").eq("banido", false).order("nome_usuario").limit(50);
-  const termo = $("#buscaConta").value.trim();
-  if (termo) consulta = consulta.ilike("nome_usuario", `%${termo}%`);
-  const { data } = await consulta;
-  formPromo.elements.alvo.replaceChildren(...(data || []).map((p) =>
-    new Option(`${p.nome_usuario || p.email} (${CARGOS[p.tipo_conta]?.nome})`, p.user_id)));
+  const pedido = ++pedidoBusca;
+  const termo = $("#buscaConta").value.trim().replace(/^@/, "");
+  formPromo.elements.alvo.value = "";
+  $("#guiaConta").textContent = "Buscando...";
+  let consulta = db.from("perfis").select("user_id, nome, nome_usuario, email, tipo_conta")
+    .not("user_id", "is", null).neq("tipo_conta", "super_admin").eq("banido", false).order("nome_usuario").limit(8);
+  if (termo) consulta = consulta.ilike("nome_usuario", `%${termo.replace(/[\\%_]/g, "\\$&")}%`);
+  const { data, error } = await consulta;
+  if (pedido !== pedidoBusca) return;
+  $("#guiaConta").textContent = error ? "Não foi possível buscar. Tente de novo." :
+    data.length ? "Selecione um usuário" : termo ? `Nenhum usuário encontrado para "${termo}".` : "Ainda não há contas para promover.";
+  $("#listaContas").replaceChildren(...(data || []).map((p) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "item" });
+    b.textContent = `${p.nome || "Sem nome"} · @${p.nome_usuario || p.email} · ${CARGOS[p.tipo_conta]?.nome}`;
+    b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      formPromo.elements.alvo.value = p.user_id;
+      $("#listaContas").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      $("#guiaConta").textContent = `Selecionado: @${p.nome_usuario || p.email}`;
+    };
+    return b;
+  }));
+}
+
+async function listarConvites() {
+  const { data } = await db.from("convites_cargo").select("alvo_id, cargo, status")
+    .order("criado_em", { ascending: false }).limit(20);
+  const ids = (data || []).map((x) => x.alvo_id);
+  const perfis = ids.length ? (await db.from("perfis").select("user_id, nome_usuario").in("user_id", ids)).data || [] : [];
+  const nomes = Object.fromEntries(perfis.map((p) => [p.user_id, p.nome_usuario]));
+  $("#listaConvites").replaceChildren(...(data?.length ? data.map((x) =>
+    linha(`@${nomes[x.alvo_id] || "conta"} · ${CARGOS[x.cargo].nome} · ${x.status}`)) : [linha("Nenhum convite enviado.")]));
+}
+
+async function listarEquipe() {
+  const { data } = await db.from("perfis").select("nome, nome_usuario").eq("tipo_conta", "vendedor").order("nome_usuario");
+  $("#listaEquipe").replaceChildren(...(data?.length ? data.map((p) => linha(`${p.nome || "Sem nome"} · @${p.nome_usuario}`))
+    : [linha("Nenhum vendedor visível para a sua conta.")]));
 }
 
 async function listarAvisos() {
   const { data } = await db.from("notificacoes").select("id, mensagem")
     .eq("tipo", "convite_recusado").eq("lida", false).order("id", { ascending: false });
-  $("#avisos").replaceChildren(...(data || []).map((n) => {
+  $("#avisos").replaceChildren(...(data?.length ? [] : [linha("Nenhuma recusa pendente.")]), ...(data || []).map((n) => {
     const botao = Object.assign(document.createElement("button"), { type: "button", className: "btn secundario aviso-item", textContent: `${n.mensagem} (marcar como lida)` });
     botao.onclick = async () => { await db.rpc("marcar_notificacao_lida", { notificacao: n.id }); listarAvisos(); };
     return botao;
@@ -630,11 +718,14 @@ async function listarAvisos() {
 
 formPromo.elements.cargo.onchange = preencherCargo;
 $("#buscaConta").oninput = listarContas;
+$("#buscaConta").onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };
 formPromo.onsubmit = async (e) => {
   e.preventDefault();
   const f = formPromo.elements;
   const aviso = formPromo.querySelector(".erro");
-  const botao = formPromo.querySelector("button");
+  const botao = $("#confirmarConvite");
+  if (!f.alvo.value) return (aviso.textContent = "Selecione um usuário no passo 1.");
+  if (!f.pode.value.trim() || !f.obrigacoes.value.trim() || !f.senha.value) return (aviso.textContent = "Preencha os textos e a sua senha.");
   botao.disabled = true;
   aviso.textContent = "";
   try {
@@ -698,6 +789,7 @@ async function aceitar() {
   if (r.ok) {
     $("#convite").close();
     alert(`Pronto! Seu cargo agora é ${CARGOS[convite.cargo].nome}.`);
+    atualizarBotaoConta();
     mostrarPagina();
     return;
   }
