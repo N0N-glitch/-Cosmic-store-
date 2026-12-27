@@ -23,7 +23,8 @@ h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
 .hero-arte{flex:1 1 280px;max-width:520px}
 .acoes{display:flex;flex-wrap:wrap;gap:10px}
 .capa{display:grid;place-items:center;width:100%;aspect-ratio:16/10;border:1px dashed #33518f;border-radius:8px;background:var(--painel);color:var(--suave);font-size:.8rem;overflow:hidden}
-.capa img{width:100%;height:100%;object-fit:cover}
+.capa img{width:100%;height:100%;min-height:0;object-fit:contain;padding:6px}
+.capa:has(img){border-style:solid;border-color:var(--borda)}
 .fileira{position:relative;padding-top:32px}
 .fileira h2{font-size:1.25rem;padding:0 var(--margem)}
 .trilho{display:flex;gap:16px;overflow-x:auto;padding:14px var(--margem);scroll-snap-type:x mandatory;scroll-padding:0 var(--margem);scrollbar-width:none}
@@ -89,8 +90,7 @@ s{color:var(--suave);font-size:.9rem;margin-right:6px}
 .cadastro .extras{grid-template-rows:1fr;opacity:1}
 #authMsg{text-align:center}
 #authMsg.ok{color:var(--ciano)}
-.link{display:block;margin:4px auto 14px;background:none;border:0;color:#8fb4ff;text-decoration:underline;font-size:.9rem}
-.deslizante{position:relative;height:56px;border:1px solid #1d3a8a;border-radius:999px;background:#040a1c}
+.deslizante{cursor:pointer;margin-top:10px;position:relative;height:56px;border:1px solid #1d3a8a;border-radius:999px;background:#040a1c}
 #botaoDeslizante{position:absolute;top:4px;left:4px;width:160px;height:46px;border:0;border-radius:999px;background:#17399b;color:#fff;font-weight:700;transition:left .35s ease,background .25s}
 .cadastro #botaoDeslizante{left:calc(100% - 164px)}
 #botaoDeslizante.centro{left:calc(50% - 80px);background:#2b8cff}
