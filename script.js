@@ -321,6 +321,7 @@ async function registrarUsuario({ nome, nome_usuario, email, senha }) {
 async function fazerLogin(email, senha) {
   exigirBanco();
   const { error } = await db.auth.signInWithPassword({ email: email.trim(), password: senha });
+  if (error) console.error(`Login falhou: ${error.status} ${error.code} - ${error.message}`);
   if (error) throw error;
 }
 
@@ -334,6 +335,7 @@ async function getUsuarioAtual() {
   const user = data.session?.user;
   if (!user) return null;
   const perfil = await db.from("perfis").select("nome, nome_usuario").eq("user_id", user.id).maybeSingle();
+  if (perfil.error) console.error(`Falha ao carregar o perfil: ${perfil.error.code} - ${perfil.error.message}`);
   const info = perfil.data || user.user_metadata || {};
   return { nome: info.nome || "Cliente", nome_usuario: info.nome_usuario || "", email: user.email };
 }
@@ -341,6 +343,7 @@ async function getUsuarioAtual() {
 // ===== TELAS DE CONTA =====
 function traduzirErro(erro) {
   const m = erro.message || "";
+  if (/banned/i.test(m)) return "Esta conta está bloqueada.";
   if (/invalid login/i.test(m)) return "E-mail ou senha incorretos.";
   if (/not confirmed/i.test(m)) return "Confirme seu e-mail antes de entrar.";
   if (/not authorized/i.test(m)) return "O Supabase não pode enviar e-mail para este endereço (falta configurar o envio).";
@@ -783,6 +786,8 @@ async function verificarConvite() {
   convite = data;
   const info = CARGOS[data.cargo];
   formConvite.reset();
+  formConvite.querySelectorAll("[data-senha]").forEach((i) => (i.type = "password"));
+  formConvite.elements.usuario.value = user.email; // o gerenciador de senhas salva na conta certa
   $("#campoNova").hidden = $("#campoRepete").hidden = true;
   formConvite.querySelector(".erro").textContent = "";
   $("#convTitulo").textContent = `Convite para ${info.nome}`;
@@ -804,9 +809,21 @@ async function aceitar() {
     if (f.nova.value !== f.repete.value) throw new Error("As senhas novas não são iguais.");
     const { data } = await db.auth.getUser();
     const login = await db.auth.signInWithPassword({ email: data.user.email, password: senha });
-    if (login.error) throw new Error("Senha atual incorreta.");
+    if (login.error) {
+      console.error(`Reautenticação falhou: ${login.error.code} - ${login.error.message}`);
+      throw new Error(traduzirErro(login.error));
+    }
     const troca = await db.auth.updateUser({ password: f.nova.value, current_password: senha });
-    if (troca.error) throw troca.error;
+    if (troca.error) {
+      console.error(`updateUser falhou: ${troca.error.status} ${troca.error.code} - ${troca.error.message}`);
+      throw new Error(`A senha não foi trocada: ${troca.error.message}`);
+    }
+    // só segue para o cargo se a senha nova realmente entrar
+    const prova = await db.auth.signInWithPassword({ email: data.user.email, password: f.nova.value });
+    if (prova.error) {
+      console.error(`Senha nova não entrou: ${prova.error.code} - ${prova.error.message}`);
+      throw new Error("Não consegui confirmar a senha nova. O cargo não foi alterado.");
+    }
     // a senha já mudou: daqui em diante a atual é a nova
     senha = f.senha.value = f.nova.value;
     f.nova.value = f.repete.value = "";
@@ -846,3 +863,25 @@ $("#recusar").onclick = () => responder(async () => {
 db?.auth.onAuthStateChange((evento) => {
   if (evento === "INITIAL_SESSION" || evento === "SIGNED_IN") setTimeout(verificarConvite, 0);
 });
+
+$("#verSenhas").onchange = (e) =>
+  formConvite.querySelectorAll("[data-senha]").forEach((i) => (i.type = e.target.checked ? "text" : "password"));
+
+// ----- Redefinição de senha pelo link enviado pelo Supabase -----
+db?.auth.onAuthStateChange((evento) => {
+  if (evento === "PASSWORD_RECOVERY") setTimeout(() => $("#recuperar").showModal(), 0);
+});
+$("#formRecuperar").onsubmit = async (e) => {
+  e.preventDefault();
+  const aviso = e.target.querySelector(".erro");
+  const senha = e.target.elements.nova.value;
+  if (senha.length < 6) return (aviso.textContent = "Use pelo menos 6 caracteres.");
+  const { error } = await db.auth.updateUser({ password: senha });
+  if (error) {
+    console.error(`Redefinição falhou: ${error.code} - ${error.message}`);
+    return (aviso.textContent = error.message);
+  }
+  e.target.reset();
+  $("#recuperar").close();
+  alert("Senha redefinida.");
+};
