@@ -75,7 +75,40 @@ const $ = (s) => document.querySelector(s);
 const dinheiro = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const porId = (id) => produtos.find((p) => p.id === Number(id));
 const robux = (q) => `${q.toLocaleString("pt-BR")} Robux`;
-const arte = (p) => `<div class="capa">${p.imagem ? `<img src="${p.imagem}" alt="${p.nome}">` : "Imagem em breve"}</div>`;
+
+// ===== IMAGENS (pasta img/) =====
+// Para um novo tipo de item, crie outro grupo aqui e use tipo: "nome_do_grupo" no produto.
+const IMAGENS = {
+  robux: {
+    bronze: "img/robux-bronze.png",
+    prata: "img/robux-prata.png",
+    verde: "img/robux-verde.png",
+    azul: "img/robux-azul.png",
+    roxo: "img/robux-roxo.png",
+    dourado: "img/robux-dourado.png"
+  }
+};
+const RARIDADES = ["bronze", "prata", "verde", "azul", "roxo", "dourado"];
+const LIMITES = [10, 25, 60, 150, 400]; // preço em R$ onde começa a próxima cor
+
+// cor pelo preço; pacote popular (destaque ou em alta) sobe uma cor
+function raridade(p) {
+  const preco = p.precoAntigo || p.preco; // desconto não muda a cor
+  let nivel = LIMITES.filter((limite) => preco >= limite).length;
+  if (p.destaque || EM_ALTA.includes(p.id)) nivel++;
+  return RARIDADES[Math.min(nivel, RARIDADES.length - 1)];
+}
+
+// campo "imagem" preenchido no produto tem prioridade sobre a cor automática
+function arte(p) {
+  const caminho = p.imagem || IMAGENS[p.tipo || "robux"]?.[raridade(p)];
+  return `<div class="capa">${caminho ? `<img src="${caminho}" alt="${p.nome}">` : "Imagem em breve"}</div>`;
+}
+
+// arquivo que ainda não existe vira o espaço reservado, sem quebrar a página
+document.addEventListener("error", (e) => {
+  if (e.target.tagName === "IMG" && e.target.closest(".capa")) e.target.replaceWith("Imagem em breve");
+}, true);
 
 // ===== CARRINHO (formato: { idDoProduto: quantidade }) =====
 let carrinho = carregar();
@@ -326,7 +359,6 @@ function definirModo(cadastro) {
   $("#conta").classList.toggle("cadastro", cadastro);
   $(".extras").inert = !cadastro;
   $("#authTitulo").textContent = cadastro ? "Criar conta" : "Entrar";
-  $("#trocarModo").textContent = cadastro ? "Já tem uma conta? Entrar." : "Não tem uma conta ainda? Crie uma.";
   formAuth.elements.senha.autocomplete = cadastro ? "new-password" : "current-password";
   mensagem("");
   ajustarBotao();
@@ -383,7 +415,10 @@ deslizante.onclick = () => {
   if (deslizante.classList.contains("centro")) formAuth.requestSubmit();
   else definirModo(!modoCadastro);
 };
-$("#trocarModo").onclick = () => definirModo(!modoCadastro);
+// tocar na barra, fora do botão, também troca de modo (mesmo com os campos preenchidos)
+$(".deslizante").onclick = (e) => {
+  if (e.target === e.currentTarget) definirModo(!modoCadastro);
+};
 
 // ----- Página de configurações (endereço: #conta) -----
 function passoExclusao(passo) {
