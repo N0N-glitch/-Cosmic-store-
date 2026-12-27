@@ -225,6 +225,15 @@ async function salvarPedidoSupabase(ticket, itens, total) {
 async function finalizar() {
   const itens = itensDoCarrinho();
   if (!itens.length) return;
+  // pedidos só podem ser criados por quem está logado (regra do banco)
+  if (!(await getUsuarioAtual())) {
+    $("#carrinho").close();
+    formAuth.reset();
+    definirModo(false);
+    mensagem("Entre ou crie uma conta para finalizar o pedido.", true);
+    $("#conta").showModal();
+    return;
+  }
   $("#finalizar").disabled = true;
   const ticket = `#TCK-${Math.floor(1000 + Math.random() * 9000)}`;
   const texto = [`Cosmic Store - Pedido ${ticket}`, ...itensDoCarrinho().map((i) => `${i.qtd}x ${i.nome} (${robux(i.robux)}): ${dinheiro(i.preco * i.qtd)}`), `Total: ${dinheiro(totalCarrinho())}`].join("\n");
