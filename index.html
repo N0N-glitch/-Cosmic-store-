@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cosmic Store</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="topo">
@@ -18,6 +18,7 @@
   <dialog id="menu" class="gaveta">
     <div class="linha"><h2>Menu</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     <nav id="navMenu"></nav>
+    <button type="button" class="btn secundario" id="sistemaMenu" data-sistema hidden></button>
     <button id="abrirConta" class="btn">Entrar / Criar conta</button>
   </dialog>
 
@@ -28,7 +29,7 @@
   </main>
 
   <section id="paginaConta" class="pagina" hidden>
-    <button type="button" class="btn secundario" id="voltarLoja">‹ Voltar para a loja</button>
+    <button type="button" class="btn secundario" id="voltarLoja" data-loja>‹ Voltar para a loja</button>
     <h1>Configurações da conta</h1>
     <dl class="bloco">
       <dt>Nome</dt><dd id="pNome"></dd>
@@ -36,21 +37,7 @@
       <dt>E-mail</dt><dd id="pEmail"></dd>
       <dt>Cargo</dt><dd id="pCargo"></dd>
     </dl>
-    <div id="gestao" class="bloco" hidden>
-      <h2>Área de gestão</h2>
-      <div id="avisos"></div>
-      <form id="formPromo" class="campos">
-        <input id="buscaConta" placeholder="Buscar por nome de usuário" aria-label="Buscar conta" autocapitalize="none">
-        <select name="alvo" aria-label="Conta" required></select>
-        <label>Cargo<select name="cargo"><option value="vendedor">Vendedor</option><option value="admin">Admin</option></select></label>
-        <div id="opcoes"></div>
-        <label>O que poderá fazer<textarea name="pode" rows="3" required></textarea></label>
-        <label>Obrigações<textarea name="obrigacoes" rows="3" required></textarea></label>
-        <label>Sua senha<input name="senha" type="password" autocomplete="current-password" required></label>
-        <p class="erro" role="alert"></p>
-        <button class="btn">Confirmar convite</button>
-      </form>
-    </div>
+    <button type="button" class="btn" id="sistemaConta" data-sistema hidden></button>
     <button type="button" class="btn secundario" id="sair">Sair</button>
     <div class="bloco perigo">
       <h2>Excluir conta</h2>
@@ -64,6 +51,51 @@
         <p class="erro" role="alert"></p>
         <div class="acoes"><button class="btn vermelho">Excluir conta</button><button type="button" class="btn secundario" data-cancelar>Cancelar</button></div>
       </form>
+    </div>
+  </section>
+
+  <section id="paginaSistema" class="pagina larga" hidden>
+    <button type="button" class="btn secundario" data-loja>‹ Voltar para a loja</button>
+    <h1 id="sisTitulo"></h1>
+    <nav id="abas" class="abas" aria-label="Áreas do sistema"></nav>
+
+    <div data-painel="promover" class="painel">
+      <form id="formPromo" class="campos" novalidate>
+        <div class="bloco">
+          <h2>1. Escolha a conta</h2>
+          <input id="buscaConta" type="search" placeholder="Buscar por nome de usuário" aria-label="Buscar conta" autocapitalize="none" autocomplete="off">
+          <p class="aviso" id="guiaConta" role="status"></p>
+          <div id="listaContas" class="lista"></div>
+          <input type="hidden" name="alvo">
+        </div>
+        <div class="bloco">
+          <h2>2. Cargo e permissões</h2>
+          <label>Cargo<select name="cargo"><option value="vendedor">Vendedor</option><option value="admin">Admin</option></select></label>
+          <div id="opcoes" class="lista"></div>
+          <label>O que poderá fazer<textarea name="pode" rows="4"></textarea></label>
+          <label>Obrigações<textarea name="obrigacoes" rows="4"></textarea></label>
+        </div>
+        <div class="bloco">
+          <h2>3. Confirme</h2>
+          <label>Sua senha<input name="senha" type="password" autocomplete="current-password"></label>
+          <p class="erro" role="status"></p>
+          <button class="btn" id="confirmarConvite">Confirmar convite</button>
+        </div>
+      </form>
+    </div>
+
+    <div data-painel="avisos" class="painel">
+      <div class="bloco"><h2>Recusas</h2><div id="avisos" class="lista"></div></div>
+      <div class="bloco"><h2>Convites enviados</h2><div id="listaConvites" class="lista"></div></div>
+    </div>
+
+    <div data-painel="equipe" class="painel">
+      <div class="bloco"><h2>Vendedores</h2><div id="listaEquipe" class="lista"></div></div>
+    </div>
+
+    <div data-painel="futuro" class="painel">
+      <div class="bloco vago"><h2>Tickets</h2><p>Disponível em uma etapa futura.</p></div>
+      <div class="bloco vago"><h2>Bots</h2><p>Disponível em uma etapa futura.</p></div>
     </div>
   </section>
 
@@ -113,6 +145,6 @@
   <!-- FUTURO: chat com bot (botão flutuante e janela) -->
   <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
