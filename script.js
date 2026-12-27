@@ -1,7 +1,18 @@
 const SUPABASE_URL = "https://mymtkjwctgmyeqimgpcp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_JFHVHHedFmETcOrSpZowqA_JTx4KvGT"; // chave pública: a proteção vem do RLS
 // se a biblioteca não carregar (sem internet), a vitrine continua funcionando
-const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+// mostra no console a mensagem exata de qualquer erro do Supabase
+async function buscarComLog(url, opcoes) {
+  const resposta = await fetch(url, opcoes);
+  if (!resposta.ok) {
+    const caminho = new URL(url.url || url).pathname;
+    resposta.clone().text().then((texto) => console.error("Supabase", resposta.status, caminho, texto));
+  }
+  return resposta;
+}
+const db = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
+  : null;
 
 // ===== PRODUTOS: edite aqui. FUTURO: carregar de um banco de dados =====
 // PREÇOS PROVISÓRIOS, atualizar depois: robux x R$ 0,040 (custo suposto) + 15% de margem.
@@ -88,6 +99,8 @@ const IMAGENS = {
     dourado: "img/robux-dourado.png"
   }
 };
+// só busca arquivos que já existem; ao subir prata ou bronze, inclua o nome aqui
+const IMAGENS_PRONTAS = ["dourado", "roxo", "azul", "verde"];
 const RARIDADES = ["bronze", "prata", "verde", "azul", "roxo", "dourado"];
 const LIMITES = [10, 25, 60, 150, 400]; // preço em R$ onde começa a próxima cor
 
@@ -101,7 +114,10 @@ function raridade(p) {
 
 // campo "imagem" preenchido no produto tem prioridade sobre a cor automática
 function arte(p) {
-  const caminho = p.imagem || IMAGENS[p.tipo || "robux"]?.[raridade(p)];
+  const tipo = p.tipo || "robux";
+  const cor = raridade(p);
+  const pronta = tipo !== "robux" || IMAGENS_PRONTAS.includes(cor);
+  const caminho = p.imagem || (pronta ? IMAGENS[tipo]?.[cor] : "");
   return `<div class="capa">${caminho ? `<img src="${caminho}" alt="${p.nome}">` : "Imagem em breve"}</div>`;
 }
 
@@ -449,6 +465,7 @@ const SISTEMAS = {
 async function meuCargo() {
   if (!db) return null;
   const { data, error } = await db.rpc("meu_cargo");
+  if (error) console.error(`Erro em meu_cargo: ${error.code} - ${error.message}`);
   return error ? null : data;
 }
 
@@ -759,8 +776,9 @@ async function verificarConvite() {
   const { data: sessao } = await db.auth.getSession();
   const user = sessao.session?.user;
   if (!user || $("#convite").open) return;
-  const { data } = await db.from("convites_cargo").select("id, cargo, pode_fazer, obrigacoes, permissoes")
+  const { data, error } = await db.from("convites_cargo").select("id, cargo, pode_fazer, obrigacoes, permissoes")
     .eq("alvo_id", user.id).eq("status", "pendente").maybeSingle();
+  if (error) console.error(`Erro ao buscar convite: ${error.code} - ${error.message}`, error.details || "", error.hint || "");
   if (!data || $("#convite").open) return;
   convite = data;
   const info = CARGOS[data.cargo];
