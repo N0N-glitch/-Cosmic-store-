@@ -107,3 +107,42 @@ textarea,select{font:inherit;color:var(--texto);width:100%;padding:10px 14px;bac
 .campos label.marcar{flex-direction:row;align-items:center;gap:8px}
 .campos label.marcar input{width:auto}
 .aviso-item{display:block;width:100%;margin-top:8px;text-align:left;border-color:var(--ciano)}
+
+/* ===== Visual geral e páginas ===== */
+:root{--raio:12px}
+.topo{gap:10px;background:#000e;backdrop-filter:blur(8px)}
+.fora #busca{display:none}
+.fora #abrirCarrinho{margin-left:auto}
+.btn{min-height:44px;border-radius:var(--raio);transition:filter .2s,border-color .2s,transform .1s}
+.btn.secundario:hover{border-color:var(--ciano)}
+.btn:active{transform:scale(.97)}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ciano)!important;box-shadow:0 0 0 3px #2ee6f633}
+.campos input:not([type=checkbox]),.campos select,.campos textarea{min-height:46px;border-radius:var(--raio)}
+textarea{resize:none;line-height:1.5}
+#menu{padding:22px}
+#menu nav button{padding:14px 10px;border-radius:8px;transition:background .2s,color .2s}
+#menu nav button:hover{background:#13214a}
+#menu>.btn{margin:0}
+.larga{max-width:680px}
+.pagina{align-items:stretch}
+.pagina>.btn{align-self:flex-start}
+.bloco{padding:20px;display:flex;flex-direction:column;gap:12px;border-radius:16px}
+.abas{display:flex;gap:8px;overflow-x:auto;padding:4px}
+.abas button{flex:0 0 auto;padding:10px 16px;border:1px solid var(--borda);border-radius:999px;background:transparent}
+.abas button[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
+.painel,.painel form{display:flex;flex-direction:column;gap:18px}
+.painel form{margin:0}
+.lista{display:flex;flex-direction:column;gap:10px}
+.item{padding:12px 14px;border:1px solid var(--borda);border-radius:var(--raio);background:#050a18;text-align:left;overflow-wrap:anywhere}
+button.item:hover,button.item[aria-pressed=true]{border-color:var(--ciano)}
+button.item[aria-pressed=true]{background:#10275a}
+.campos label.marcar{flex-direction:row;align-items:center;gap:12px;padding:14px;border:1px solid var(--borda);border-radius:var(--raio);color:var(--texto);font-size:.95rem;cursor:pointer}
+.campos label.marcar input{width:20px;height:20px;flex:none;padding:0;accent-color:var(--azul)}
+.vago{border-style:dashed;color:var(--suave)}
+main,.pagina{animation:surgir .25s ease}
+.gaveta[open]{animation:entrar .25s ease}
+.modal[open]{animation:surgir .2s ease}
+@keyframes surgir{from{opacity:0;transform:translateY(8px)}}
+@keyframes entrar{from{opacity:0;transform:translateX(40px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
