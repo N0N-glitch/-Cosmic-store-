@@ -438,6 +438,7 @@ async function mostrarPagina() {
   $("#pUsuario").textContent = u.nome_usuario ? `@${u.nome_usuario}` : "-";
   $("#pEmail").textContent = u.email;
   passoExclusao(0);
+  carregarCargo();
   window.scrollTo(0, 0);
 }
 
@@ -548,3 +549,181 @@ desenharHero();
 desenharFileiras();
 desenharCarrinho();
 atualizarBotaoConta();
+
+// ===== CARGOS (quem decide é o banco; a tela só mostra) =====
+const CARGOS = {
+  cliente: { nome: "Cliente" },
+  super_admin: { nome: "Super Admin" },
+  vendedor: {
+    nome: "Vendedor", regra: "A senha precisa de 10+ caracteres, com maiúscula, minúscula e número.",
+    opcoes: { tickets: "Atender tickets (futuro)", bots: "Usar bots (futuro)" },
+    pode: "Cuidar das vendas. Tickets e bots chegarão em etapas futuras.",
+    obrigacoes: "Atender com respeito, proteger os dados dos clientes e nunca pedir senhas."
+  },
+  admin: {
+    nome: "Admin", regra: "A senha precisa de 14+ caracteres, com maiúscula, minúscula, número e símbolo.",
+    opcoes: { supervisionar: "Supervisionar vendedores", silenciar: "Silenciar vendedores (até 7 dias)" },
+    pode: "Supervisionar vendedores e silenciá-los por até 7 dias, conforme as permissões marcadas.",
+    obrigacoes: "Agir com imparcialidade, registrar o motivo de cada silêncio e proteger os dados da loja."
+  }
+};
+
+function textoErro(r) {
+  if (r.erro === "bloqueado") return `Muitas tentativas. Tente após ${new Date(r.bloqueado_ate).toLocaleTimeString("pt-BR")}.`;
+  if (r.erro === "senha_incorreta") return `Senha incorreta. Tentativas restantes: ${r.tentativas_restantes}.`;
+  return "Não foi possível concluir.";
+}
+
+async function chamar(funcao, dados) {
+  const { data, error } = await db.rpc(funcao, dados);
+  if (error) throw error;
+  return data;
+}
+
+async function carregarCargo() {
+  $("#gestao").hidden = true;
+  $("#pCargo").textContent = "...";
+  const { data: cargo, error } = await db.rpc("meu_cargo");
+  $("#pCargo").textContent = error ? "-" : CARGOS[cargo]?.nome || "-";
+  if (cargo !== "super_admin") return;
+  $("#gestao").hidden = false;
+  preencherCargo();
+  listarContas();
+  listarAvisos();
+}
+
+// ----- Super admin -----
+const formPromo = $("#formPromo");
+
+function preencherCargo() {
+  const info = CARGOS[formPromo.elements.cargo.value];
+  formPromo.elements.pode.value = info.pode;
+  formPromo.elements.obrigacoes.value = info.obrigacoes;
+  $("#opcoes").replaceChildren(...Object.entries(info.opcoes).map(([chave, rotulo]) => {
+    const label = document.createElement("label");
+    label.className = "marcar";
+    const caixa = Object.assign(document.createElement("input"), { type: "checkbox", value: chave, checked: true });
+    label.append(caixa, rotulo);
+    return label;
+  }));
+}
+
+async function listarContas() {
+  let consulta = db.from("perfis").select("user_id, nome_usuario, email, tipo_conta")
+    .not("user_id", "is", null).neq("tipo_conta", "super_admin").eq("banido", false).order("nome_usuario").limit(50);
+  const termo = $("#buscaConta").value.trim();
+  if (termo) consulta = consulta.ilike("nome_usuario", `%${termo}%`);
+  const { data } = await consulta;
+  formPromo.elements.alvo.replaceChildren(...(data || []).map((p) =>
+    new Option(`${p.nome_usuario || p.email} (${CARGOS[p.tipo_conta]?.nome})`, p.user_id)));
+}
+
+async function listarAvisos() {
+  const { data } = await db.from("notificacoes").select("id, mensagem")
+    .eq("tipo", "convite_recusado").eq("lida", false).order("id", { ascending: false });
+  $("#avisos").replaceChildren(...(data || []).map((n) => {
+    const botao = Object.assign(document.createElement("button"), { type: "button", className: "btn secundario aviso-item", textContent: `${n.mensagem} (marcar como lida)` });
+    botao.onclick = async () => { await db.rpc("marcar_notificacao_lida", { notificacao: n.id }); listarAvisos(); };
+    return botao;
+  }));
+}
+
+formPromo.elements.cargo.onchange = preencherCargo;
+$("#buscaConta").oninput = listarContas;
+formPromo.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = formPromo.elements;
+  const aviso = formPromo.querySelector(".erro");
+  const botao = formPromo.querySelector("button");
+  botao.disabled = true;
+  aviso.textContent = "";
+  try {
+    const permissoes = Object.fromEntries([...$("#opcoes").querySelectorAll("input")].map((i) => [i.value, i.checked]));
+    const r = await chamar("criar_convite_promocao", {
+      alvo: f.alvo.value, novo_cargo: f.cargo.value, senha: f.senha.value,
+      permissoes, pode_fazer: f.pode.value, obrigacoes: f.obrigacoes.value
+    });
+    aviso.textContent = r.ok ? "Convite enviado. Aguardando resposta." : textoErro(r);
+  } catch (erro) {
+    aviso.textContent = erro.message;
+  }
+  f.senha.value = "";
+  botao.disabled = false;
+};
+
+// ----- Quem recebe o convite -----
+const formConvite = $("#formConvite");
+let convite = null;
+
+async function verificarConvite() {
+  const { data: sessao } = await db.auth.getSession();
+  const user = sessao.session?.user;
+  if (!user || $("#convite").open) return;
+  const { data } = await db.from("convites_cargo").select("id, cargo, pode_fazer, obrigacoes, permissoes")
+    .eq("alvo_id", user.id).eq("status", "pendente").maybeSingle();
+  if (!data || $("#convite").open) return;
+  convite = data;
+  const info = CARGOS[data.cargo];
+  formConvite.reset();
+  $("#campoNova").hidden = $("#campoRepete").hidden = true;
+  formConvite.querySelector(".erro").textContent = "";
+  $("#convTitulo").textContent = `Convite para ${info.nome}`;
+  const liberado = Object.entries(info.opcoes).filter(([k]) => data.permissoes[k]).map(([, v]) => v);
+  $("#convPode").textContent = `${data.pode_fazer}\nPermissões: ${liberado.join(", ") || "nenhuma"}`;
+  $("#convObrig").textContent = data.obrigacoes;
+  $("#convRegra").textContent = info.regra;
+  $("#convite").showModal();
+}
+
+async function aceitar() {
+  const f = formConvite.elements;
+  let senha = f.senha.value;
+  if (!senha) throw new Error("Digite sua senha atual.");
+  if (!$("#campoNova").hidden) {
+    const forte = f.nova.value.length >= (convite.cargo === "admin" ? 14 : 10) && /[a-z]/.test(f.nova.value) &&
+      /[A-Z]/.test(f.nova.value) && /[0-9]/.test(f.nova.value) && (convite.cargo !== "admin" || /[^A-Za-z0-9]/.test(f.nova.value));
+    if (!forte) throw new Error(CARGOS[convite.cargo].regra);
+    if (f.nova.value !== f.repete.value) throw new Error("As senhas novas não são iguais.");
+    const { data } = await db.auth.getUser();
+    const login = await db.auth.signInWithPassword({ email: data.user.email, password: senha });
+    if (login.error) throw new Error("Senha atual incorreta.");
+    const troca = await db.auth.updateUser({ password: f.nova.value, current_password: senha });
+    if (troca.error) throw troca.error;
+    // a senha já mudou: daqui em diante a atual é a nova
+    senha = f.senha.value = f.nova.value;
+    f.nova.value = f.repete.value = "";
+    $("#campoNova").hidden = $("#campoRepete").hidden = true;
+  }
+  const r = await chamar("aceitar_convite", { convite: convite.id, senha });
+  if (r.ok) {
+    $("#convite").close();
+    alert(`Pronto! Seu cargo agora é ${CARGOS[convite.cargo].nome}.`);
+    mostrarPagina();
+    return;
+  }
+  if (r.erro === "senha_fraca") {
+    $("#campoNova").hidden = $("#campoRepete").hidden = false;
+    throw new Error("Sua senha não atende ao cargo. Crie uma mais forte.");
+  }
+  throw new Error(textoErro(r));
+}
+
+async function responder(acao) {
+  const botoes = formConvite.querySelectorAll("button");
+  const aviso = formConvite.querySelector(".erro");
+  botoes.forEach((b) => (b.disabled = true));
+  aviso.textContent = "";
+  try { await acao(); } catch (erro) { aviso.textContent = erro.message; }
+  botoes.forEach((b) => (b.disabled = false));
+}
+
+formConvite.onsubmit = (e) => { e.preventDefault(); responder(aceitar); };
+$("#recusar").onclick = () => responder(async () => {
+  await chamar("recusar_convite", { convite: convite.id });
+  $("#convite").close();
+});
+
+// só ao abrir o site ou entrar na conta
+db?.auth.onAuthStateChange((evento) => {
+  if (evento === "INITIAL_SESSION" || evento === "SIGNED_IN") setTimeout(verificarConvite, 0);
+});
