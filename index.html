@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cosmic Store</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="topo">
@@ -34,7 +34,23 @@
       <dt>Nome</dt><dd id="pNome"></dd>
       <dt>Nome de usuário</dt><dd id="pUsuario"></dd>
       <dt>E-mail</dt><dd id="pEmail"></dd>
+      <dt>Cargo</dt><dd id="pCargo"></dd>
     </dl>
+    <div id="gestao" class="bloco" hidden>
+      <h2>Área de gestão</h2>
+      <div id="avisos"></div>
+      <form id="formPromo" class="campos">
+        <input id="buscaConta" placeholder="Buscar por nome de usuário" aria-label="Buscar conta" autocapitalize="none">
+        <select name="alvo" aria-label="Conta" required></select>
+        <label>Cargo<select name="cargo"><option value="vendedor">Vendedor</option><option value="admin">Admin</option></select></label>
+        <div id="opcoes"></div>
+        <label>O que poderá fazer<textarea name="pode" rows="3" required></textarea></label>
+        <label>Obrigações<textarea name="obrigacoes" rows="3" required></textarea></label>
+        <label>Sua senha<input name="senha" type="password" autocomplete="current-password" required></label>
+        <p class="erro" role="alert"></p>
+        <button class="btn">Confirmar convite</button>
+      </form>
+    </div>
     <button type="button" class="btn secundario" id="sair">Sair</button>
     <div class="bloco perigo">
       <h2>Excluir conta</h2>
@@ -64,6 +80,20 @@
   </dialog>
 
   <dialog id="resumo" class="modal"></dialog>
+  <dialog id="convite" class="modal">
+    <form id="formConvite" class="campos" novalidate>
+      <h2 id="convTitulo"></h2>
+      <h3>O que você poderá fazer</h3><p class="info" id="convPode"></p>
+      <h3>Obrigações</h3><p class="info" id="convObrig"></p>
+      <p class="aviso" id="convRegra"></p>
+      <label>Sua senha atual<input name="senha" type="password" autocomplete="current-password"></label>
+      <label id="campoNova" hidden>Nova senha forte<input name="nova" type="password" autocomplete="new-password"></label>
+      <label id="campoRepete" hidden>Repita a nova senha<input name="repete" type="password" autocomplete="new-password"></label>
+      <p class="erro" role="alert"></p>
+      <div class="acoes"><button class="btn">Aceitar</button><button type="button" class="btn secundario" id="recusar">Recusar</button><button type="button" class="btn secundario" data-fechar>Decidir depois</button></div>
+    </form>
+  </dialog>
+
   <dialog id="conta" class="modal">
     <div class="linha"><h2 id="authTitulo">Entrar</h2><button type="button" class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     <p class="aviso">Loja em fase de testes. Use uma senha diferente da sua conta Roblox.</p>
@@ -83,6 +113,6 @@
   <!-- FUTURO: chat com bot (botão flutuante e janela) -->
   <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=2"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
