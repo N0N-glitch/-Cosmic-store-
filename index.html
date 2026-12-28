@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cosmic Store</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <title>Cosmic Store | Sites e sistemas sob medida</title>
+  <meta name="description" content="Sites, cardápios digitais e sistemas para o seu negócio. A partir de R$ 50.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2309090b'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <header class="topo">
     <!-- Troque o nome/logo aqui -->
     <a class="logo" href="#">Cosmic Store</a>
-    <input id="busca" type="search" placeholder="Buscar pacotes" aria-label="Buscar pacotes">
-    <button id="abrirCarrinho" class="btn secundario">Carrinho <span id="contador">0</span></button>
+    <input id="busca" type="search" placeholder="Buscar serviços" aria-label="Buscar serviços">
+    <button id="abrirCarrinho" class="btn secundario">Orçamento <span id="contador">0</span></button>
     <button id="abrirMenu" class="btn secundario" aria-label="Abrir menu">☰</button>
   </header>
 
@@ -24,8 +26,10 @@
 
   <main>
     <section id="hero" class="hero"></section>
+    <nav id="filtros" class="abas" aria-label="Filtrar por nível"></nav>
     <div id="fileiras"></div>
-    <p id="vazio" class="vazio" hidden>Nenhum pacote encontrado. Tente buscar outro nome.</p>
+    <p class="rodape">Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega.</p>
+    <p id="vazio" class="vazio" hidden>Nenhum serviço encontrado. Tente buscar outro nome.</p>
   </main>
 
   <section id="paginaConta" class="pagina" hidden>
@@ -93,6 +97,21 @@
       <div class="bloco"><h2>Vendedores</h2><div id="listaEquipe" class="lista"></div></div>
     </div>
 
+    <div data-painel="atendimento" class="painel">
+      <form id="formAtend" class="campos">
+        <div class="bloco">
+          <h2>Indique a solução</h2>
+          <p class="info">Pergunte: só precisa divulgar contatos (Básicos), apresentar a empresa ou vender um serviço (Sites) ou controlar pedidos, agenda e serviços (Sistemas)?</p>
+          <label>Serviço<select name="servico"></select></label>
+          <p class="aviso" id="guiaServico" role="status"></p>
+          <label>Valor combinado (R$)<input name="total" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Chave Pix (não fica salva)<input name="pix" autocomplete="off"></label>
+          <label>Mensagem para o cliente<textarea name="texto" rows="8"></textarea></label>
+          <button class="btn">Copiar mensagem</button>
+        </div>
+      </form>
+    </div>
+
     <div data-painel="futuro" class="painel">
       <div class="bloco vago"><h2>Tickets</h2><p>Disponível em uma etapa futura.</p></div>
       <div class="bloco vago"><h2>Bots</h2><p>Disponível em uma etapa futura.</p></div>
@@ -103,12 +122,12 @@
 
   <dialog id="carrinho" class="gaveta">
     <div class="linha">
-      <h2>Seu carrinho</h2>
+      <h2>Seu orçamento</h2>
       <button class="btn secundario" data-fechar aria-label="Fechar">✕</button>
     </div>
     <ul id="itens"></ul>
     <div class="linha total"><span>Total</span><strong id="total"></strong></div>
-    <button id="finalizar" class="btn">Finalizar pedido</button>
+    <button id="finalizar" class="btn">Pedir orçamento</button>
   </dialog>
 
   <dialog id="resumo" class="modal"></dialog>
@@ -139,7 +158,7 @@
 
   <dialog id="conta" class="modal">
     <div class="linha"><h2 id="authTitulo">Entrar</h2><button type="button" class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
-    <p class="aviso">Loja em fase de testes. Use uma senha diferente da sua conta Roblox.</p>
+    <p class="aviso">Loja em fase de testes. Use uma senha exclusiva para esta loja.</p>
     <form id="formAuth" class="campos" novalidate>
       <div class="extras" inert><div>
         <input name="nome" placeholder="Nome" aria-label="Nome" maxlength="60" autocomplete="name">
@@ -156,6 +175,6 @@
   <!-- FUTURO: chat com bot (botão flutuante e janela) -->
   <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=10"></script>
 </body>
 </html>
