@@ -14,230 +14,154 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-// ===== PRODUTOS: edite aqui. FUTURO: carregar de um banco de dados =====
-// PREÇOS PROVISÓRIOS, atualizar depois: robux x R$ 0,040 (custo suposto) + 15% de margem.
-// imagem: deixe "" para o espaço reservado, ou coloque o caminho (ex.: "img/pacote.png")
-// infoExtra: troque em cada pacote pelo texto que quiser (use \n para nova linha)
-const INFO_PADRAO = "Prazo e forma de entrega: a definir.\nNunca pedimos a senha da sua conta.";
+// ===== SERVIÇOS: edite aqui (textos do levantamento do portfólio) =====
+console.info("Cosmic Store: versão 10 (sites e sistemas)");
+// preco: null = sob consulta. A imagem de cada item é img/catalogo/<slug>.webp
+const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
+const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
+const B = "Básicos", M = "Médios / Sites", A = "Avançados / Sistemas";
+const item = (id, slug, nome, categoria, preco, paraQuem, proposta, como, entrega, aumenta, destaque = false) =>
+  ({ id, slug, nome, categoria, preco, paraQuem, proposta, como, entrega, aumenta, destaque, prazo: categoria === B ? RAPIDO : COMBINAR });
 const produtos = [
-  { id: 1, nome: "Primeiros Passos", categoria: "Iniciais", robux: 40, preco: 1.84, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 2, nome: "Recarga Rápida", categoria: "Iniciais", robux: 80, preco: 3.68, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 3, nome: "Pacote Inicial", categoria: "Iniciais", robux: 120, preco: 5.52, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
-  { id: 4, nome: "Kit Novato", categoria: "Iniciais", robux: 160, preco: 7.36, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 5, nome: "Recarga do Dia", categoria: "Iniciais", robux: 200, preco: 9.20, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 6, nome: "Kit Jogador", categoria: "Iniciais", robux: 240, preco: 11.04, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 7, nome: "Começo Forte", categoria: "Iniciais", robux: 320, preco: 14.72, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 8, nome: "Pacote Evolução", categoria: "Intermediários", robux: 400, preco: 18.40, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
-  { id: 9, nome: "Carga Extra", categoria: "Intermediários", robux: 500, preco: 23.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 10, nome: "Subindo de Nível", categoria: "Intermediários", robux: 600, preco: 27.60, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 11, nome: "Kit Aventura", categoria: "Intermediários", robux: 700, preco: 32.20, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
-  { id: 12, nome: "Carga Reforçada", categoria: "Intermediários", robux: 800, preco: 36.80, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 13, nome: "Pacote Destaque", categoria: "Intermediários", robux: 1000, preco: 46.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 14, nome: "Jogador Frequente", categoria: "Intermediários", robux: 1200, preco: 55.20, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 15, nome: "Mega Recarga", categoria: "Grandes", robux: 1500, preco: 69.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 16, nome: "Cofre Gamer", categoria: "Grandes", robux: 1700, preco: 78.20, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
-  { id: 17, nome: "Kit Veterano", categoria: "Grandes", robux: 2000, preco: 92.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 18, nome: "Carga Turbo", categoria: "Grandes", robux: 2500, preco: 115.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 19, nome: "Pacote Campeão", categoria: "Grandes", robux: 3000, preco: 138.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 20, nome: "Arsenal Completo", categoria: "Grandes", robux: 3500, preco: 161.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 21, nome: "Reserva de Temporada", categoria: "Grandes", robux: 4000, preco: 184.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 22, nome: "Pacote Elite", categoria: "Supremos", robux: 4500, preco: 207.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 23, nome: "Cofre Premium", categoria: "Supremos", robux: 5000, preco: 230.00, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
-  { id: 24, nome: "Pacote Mestre", categoria: "Supremos", robux: 6000, preco: 276.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 25, nome: "Carga Máxima", categoria: "Supremos", robux: 7500, preco: 345.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 26, nome: "Pacote Lendário", categoria: "Supremos", robux: 10000, preco: 460.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 27, nome: "Cofre Supremo", categoria: "Supremos", robux: 15000, preco: 690.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 28, nome: "Coleção Definitiva", categoria: "Supremos", robux: 22500, preco: 1035.00, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
-  { id: 29, nome: "Combo Duo", categoria: "Combos", robux: 280, preco: 12.88, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 30, nome: "Combo Trio", categoria: "Combos", robux: 880, preco: 40.48, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 31, nome: "Combo de Fim de Semana", categoria: "Combos", robux: 1360, preco: 62.56, descricao: "", infoExtra: INFO_PADRAO, destaque: true, imagem: "" },
-  { id: 32, nome: "Combo Esquadrão", categoria: "Combos", robux: 2280, preco: 104.88, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 33, nome: "Combo Turma", categoria: "Combos", robux: 3300, preco: 151.80, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 34, nome: "Combo Clã", categoria: "Combos", robux: 5250, preco: 241.50, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 35, nome: "Combo Torneio", categoria: "Combos", robux: 11000, preco: 506.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 36, nome: "Presente Gamer", categoria: "Especiais", robux: 100, preco: 4.60, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 37, nome: "Oferta Relâmpago", categoria: "Especiais", robux: 450, preco: 20.70, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 38, nome: "Edição de Férias", categoria: "Especiais", robux: 950, preco: 43.70, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 39, nome: "Especial de Aniversário", categoria: "Especiais", robux: 1750, preco: 80.50, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 40, nome: "Pacote Festa", categoria: "Especiais", robux: 2750, preco: 126.50, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 41, nome: "Especial de Temporada", categoria: "Especiais", robux: 5500, preco: 253.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" },
-  { id: 42, nome: "Edição Colecionador", categoria: "Especiais", robux: 8000, preco: 368.00, descricao: "", infoExtra: INFO_PADRAO, destaque: false, imagem: "" }
+  item(1, "links-bio", "Página de links para a bio", B, 50, "Autônomos e criadores.", "Todos os seus links em uma só página.", "A pessoa toca no link do seu perfil e escolhe para onde ir.", "Página com seus botões, foto e cores.", "Visual exclusivo, animações e muitas seções."),
+  item(2, "cartao-digital", "Cartão digital / QR Code", B, 60, "Profissionais e vendedores.", "Seus contatos abertos ao escanear um código.", "O cliente escaneia o código e vê seus contatos.", "Cartão online e o QR Code para imprimir.", "Vários profissionais, galeria de fotos ou arte especial."),
+  item(3, "cardapio-whatsapp", "Cardápio ou catálogo online", B, 300, "Lanchonetes, pizzarias e lojas.", "Lista de produtos com pedido no WhatsApp.", "O cliente escolhe os produtos e envia o pedido no WhatsApp.", "Montagem das categorias, produtos e botão de pedido.", "Muitos produtos, adicionais, taxas de entrega e apresentação em Stories.", true),
+  item(4, "landing-page", "Landing page de conversão", M, 350, "Quem divulga um produto ou serviço.", "Uma página focada em apresentar e vender.", "Uma página leva o visitante até o botão de contato.", "Seções de apresentação, benefícios e chamada para ação.", "Textos, animações, formulários e integrações.", true),
+  item(5, "site-institucional", "Site institucional completo", M, 800, "Negócios que querem passar confiança.", "Várias páginas: sobre, serviços, fotos e contato.", "O visitante navega por páginas sobre o seu negócio.", "Páginas de início, sobre, serviços e contato.", "Mais páginas, blog ou área para você editar o conteúdo."),
+  item(6, "catalogo-interativo", "Catálogo interativo", M, null, "Lojas com muitos produtos.", "Catálogo com busca, categorias e filtros.", "O cliente busca e filtra até achar o produto.", "Catálogo com categorias, busca e filtros.", "Grande volume de itens, variações e painel de edição."),
+  item(7, "garcom-cozinha", "Pedidos Garçom → Cozinha", A, 1200, "Restaurantes e lanchonetes.", "Pedido em tempo real no tablet ou TV.", "O garçom lança o pedido e ele aparece na tela da cozinha.", "Telas do garçom e da cozinha, com item em falta.", "Muitas telas, impressora e funcionamento sem internet.", true),
+  item(8, "gestao-completa", "Gestão completa", A, 2500, "Comércios que querem controlar tudo.", "Pedidos, caixa, estoque e desempenho por garçom e mesa.", "Pedidos, caixa e estoque ficam ligados em um só sistema.", "Pedidos, caixa, estoque e desempenho por garçom e mesa.", "Vários usuários, relatórios próprios e integrações."),
+  item(9, "agendamento", "Sistema de agendamento", A, null, "Salões, clínicas e prestadores.", "Clientes escolhem dia e horário online.", "O cliente escolhe um horário livre e você recebe a reserva.", "Tela de horários e painel com os agendamentos.", "Vários profissionais, lembretes e pagamento online."),
+  item(10, "ordem-servico", "Ordem de serviço (OS)", A, null, "Oficinas e assistências técnicas.", "Registro e acompanhamento de cada serviço.", "Cada serviço é registrado e acompanhado até a entrega.", "Cadastro de clientes, abertura e status das OS.", "Peças, fotos, relatórios e vários usuários."),
+  item(11, "sob-medida", "Ferramentas sob medida", A, null, "Quem tem uma necessidade própria.", "Uma solução para o seu processo.", "Entendo seu processo e transformo em uma ferramenta.", "Levantamento da necessidade e a primeira versão.", "Integrações, automações e regras complexas.")
 ];
-const HERO_ID = 28; // pacote do banner
-// ===== SEÇÕES: edite as listas de ids =====
-const EM_ALTA = [2, 6, 13, 15, 29, 37];
-const MENOS_DESTAQUE = [1, 4, 5, 14, 24, 36];
-const DESCONTOS = {}; // id: porcentagem. Ex.: { 8: 10 }. Só cadastre descontos reais.
-produtos.forEach((p) => {
-  if (!DESCONTOS[p.id]) return;
-  p.precoAntigo = p.preco;
-  p.preco = Math.round(p.preco * (100 - DESCONTOS[p.id])) / 100;
-});
-const CATEGORIAS = ["Destaques", "Em alta", "Iniciais", "Intermediários", "Grandes", "Supremos", "Combos", "Especiais", "Com desconto", "Menos destaque"];
-const pertence = (p, cat) =>
-  cat === "Destaques" ? p.destaque :
-  cat === "Em alta" ? EM_ALTA.includes(p.id) :
-  cat === "Menos destaque" ? MENOS_DESTAQUE.includes(p.id) :
-  cat === "Com desconto" ? Boolean(p.precoAntigo) :
-  p.categoria === cat;
-const CHAVE = "minhaloja_carrinho_v2"; // chave nova: os ids antigos não valem mais
+
+const CATEGORIAS = ["Destaques", B, M, A];
+const HERO_ID = 3;
+const WHATSAPP = ""; // ex.: "5569999999999" para mostrar o botão de atendimento
+const CHAVE = "cosmic_orcamento_v1";
+// acrescente o slug aqui DEPOIS de subir a imagem (evita erro 404)
+const IMAGENS_PRONTAS = [];
 
 const $ = (s) => document.querySelector(s);
 const dinheiro = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const porId = (id) => produtos.find((p) => p.id === Number(id));
-const robux = (q) => `${q.toLocaleString("pt-BR")} Robux`;
-
-// ===== IMAGENS (pasta img/) =====
-// Para um novo tipo de item, crie outro grupo aqui e use tipo: "nome_do_grupo" no produto.
-const IMAGENS = {
-  robux: {
-    bronze: "img/robux-bronze.png",
-    prata: "img/robux-prata.png",
-    verde: "img/robux-verde.png",
-    azul: "img/robux-azul.png",
-    roxo: "img/robux-roxo.png",
-    dourado: "img/robux-dourado.png"
-  }
-};
-// só busca arquivos que já existem; ao subir prata ou bronze, inclua o nome aqui
-const IMAGENS_PRONTAS = ["dourado", "roxo", "azul", "verde"];
-const RARIDADES = ["bronze", "prata", "verde", "azul", "roxo", "dourado"];
-const LIMITES = [10, 25, 60, 150, 400]; // preço em R$ onde começa a próxima cor
-
-// cor pelo preço; pacote popular (destaque ou em alta) sobe uma cor
-function raridade(p) {
-  const preco = p.precoAntigo || p.preco; // desconto não muda a cor
-  let nivel = LIMITES.filter((limite) => preco >= limite).length;
-  if (p.destaque || EM_ALTA.includes(p.id)) nivel++;
-  return RARIDADES[Math.min(nivel, RARIDADES.length - 1)];
-}
-
-// campo "imagem" preenchido no produto tem prioridade sobre a cor automática
-function arte(p) {
-  const tipo = p.tipo || "robux";
-  const cor = raridade(p);
-  const pronta = tipo !== "robux" || IMAGENS_PRONTAS.includes(cor);
-  const caminho = p.imagem || (pronta ? IMAGENS[tipo]?.[cor] : "");
-  return `<div class="capa">${caminho ? `<img src="${caminho}" alt="${p.nome}">` : "Imagem em breve"}</div>`;
-}
-
-// arquivo que ainda não existe vira o espaço reservado, sem quebrar a página
+const valor = (p) => (p.preco === null ? "Sob consulta" : p.id === 1 ? dinheiro(p.preco) : `A partir de ${dinheiro(p.preco)}`);
+const arte = (p) => `<div class="capa">${IMAGENS_PRONTAS.includes(p.slug) ? `<img src="img/catalogo/${p.slug}.webp" alt="Exemplo de ${p.nome}" loading="lazy">` : "Imagem em breve"}</div>`;
 document.addEventListener("error", (e) => {
   if (e.target.tagName === "IMG" && e.target.closest(".capa")) e.target.replaceWith("Imagem em breve");
 }, true);
 
-// ===== CARRINHO (formato: { idDoProduto: quantidade }) =====
+// ===== LISTA DE ORÇAMENTO =====
 let carrinho = carregar();
-
 function carregar() {
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE)) || {};
-    // ignora produtos que não existem mais e quantidades inválidas
     return Object.fromEntries(Object.entries(salvo).filter(([id, q]) => porId(id) && Number.isInteger(q) && q > 0));
   } catch { return {}; }
 }
-
 function alterar(id, delta) {
   carrinho[id] = (carrinho[id] || 0) + delta;
   if (carrinho[id] <= 0) delete carrinho[id];
   try { localStorage.setItem(CHAVE, JSON.stringify(carrinho)); } catch {}
   desenharCarrinho();
 }
-
 const itensDoCarrinho = () => Object.entries(carrinho).map(([id, qtd]) => ({ ...porId(id), qtd }));
-// soma em centavos para evitar erro de arredondamento
-const totalCarrinho = () => itensDoCarrinho().reduce((s, i) => s + Math.round(i.preco * 100) * i.qtd, 0) / 100;
-
+const totalCarrinho = () => itensDoCarrinho().reduce((s, i) => s + (i.preco || 0) * i.qtd, 0);
+function resumoValores() {
+  const t = totalCarrinho();
+  const consulta = itensDoCarrinho().some((i) => i.preco === null);
+  if (!t) return consulta ? "Valor sob consulta" : dinheiro(0);
+  return `A partir de ${dinheiro(t)}${consulta ? " + itens sob consulta" : ""} (entrada de ${dinheiro(t / 2)} e ${dinheiro(t / 2)} na entrega)`;
+}
 function desenharCarrinho() {
   const itens = itensDoCarrinho();
   $("#contador").textContent = itens.reduce((s, i) => s + i.qtd, 0);
-  $("#abrirCarrinho").setAttribute("aria-label", `Carrinho: ${$("#contador").textContent} itens`);
+  $("#abrirCarrinho").setAttribute("aria-label", `Orçamento: ${$("#contador").textContent} itens`);
   $("#itens").innerHTML = itens.map((i) => `
     <li>
-      <div class="linha"><span>${i.nome} (${robux(i.robux)})</span><strong>${dinheiro(i.preco * i.qtd)}</strong></div>
+      <div class="linha"><span>${i.nome}</span><strong class="preco">${valor(i)}</strong></div>
       <div class="linha">
         <div>
-          <button class="btn secundario" data-menos="${i.id}" aria-label="Diminuir">−</button>
-          ${i.qtd}
+          <button class="btn secundario" data-menos="${i.id}" aria-label="Diminuir">−</button> ${i.qtd}
           <button class="btn secundario" data-add="${i.id}" aria-label="Aumentar">+</button>
         </div>
         <button class="btn secundario" data-remover="${i.id}">Remover</button>
       </div>
-    </li>`).join("") || "<li>Seu carrinho está vazio. Escolha um pacote no catálogo.</li>";
-  $("#total").textContent = dinheiro(totalCarrinho());
+    </li>`).join("") || "<li>Sua lista está vazia. Escolha um serviço no catálogo.</li>";
+  $("#total").textContent = resumoValores();
   $("#finalizar").disabled = !itens.length;
 }
 
 // ===== CATÁLOGO =====
+let filtro = "Todos";
 function desenharHero() {
-  const p = porId(HERO_ID) || produtos[0];
+  const p = porId(HERO_ID);
   $("#hero").innerHTML = `
     <div class="hero-texto">
       <h1>${p.nome}</h1>
-      <p class="qtd">${robux(p.robux)}</p>
-      <p class="preco">${dinheiro(p.preco)}</p>
+      <p>${p.proposta}</p>
+      <p class="preco">${valor(p)}</p>
       <div class="acoes">
-        <button class="btn" data-add="${p.id}">Adicionar ao carrinho</button>
+        <button class="btn" data-add="${p.id}">Adicionar ao orçamento</button>
         <button class="btn secundario" data-ver="${p.id}">Ver detalhes</button>
       </div>
     </div>
     <div class="hero-arte">${arte(p)}</div>`;
 }
-
-function desenharFileiras(termo = "") {
+function desenharFileiras(termo = $("#busca").value) {
   const limpar = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const busca = limpar(termo.trim());
   const html = CATEGORIAS.map((cat, n) => {
-    const lista = produtos.filter((p) =>
-      pertence(p, cat) && limpar(`${p.nome} ${p.robux} robux`).includes(busca));
-    if (!lista.length) return cat === "Com desconto" && !busca
-      ? `<section class="fileira" id="sec-${n}"><h2>${cat}</h2><p class="nada">Nenhum pacote com desconto no momento.</p></section>` : "";
+    if (filtro !== "Todos" && filtro !== cat) return "";
+    const lista = produtos.filter((p) => (cat === "Destaques" ? p.destaque : p.categoria === cat) &&
+      limpar(`${p.nome} ${p.paraQuem} ${p.proposta}`).includes(busca));
+    if (!lista.length) return "";
+    const grade = filtro !== "Todos";
     return `
-      <section class="fileira" id="sec-${n}">
-        <h2>${cat}</h2>
-        <button class="seta esq" data-rolar="-1" aria-label="Anterior">‹</button>
+      <section class="fileira${grade ? " grade" : ""}" id="sec-${n}">
+        <div class="titulo-trilha"><h2>${cat}</h2>${grade || cat === "Destaques" ? "" : `<button class="ver-todos" data-nivel="${cat}">Ver todos deste nível</button>`}</div>
+        ${grade ? "" : '<button class="seta esq" data-rolar="-1" aria-label="Anterior">‹</button>'}
         <div class="trilho">${lista.map((p) => `
-          <button class="card" data-ver="${p.id}">
-            ${arte(p)}
-            <h3>${p.nome}</h3>
-            <span class="qtd">${robux(p.robux)}</span>
-          </button>`).join("")}
+          <button class="card" data-ver="${p.id}">${arte(p)}<h3>${p.nome}</h3><span class="preco">${valor(p)}</span></button>`).join("")}
         </div>
-        <button class="seta dir" data-rolar="1" aria-label="Próximo">›</button>
+        ${grade ? "" : '<button class="seta dir" data-rolar="1" aria-label="Próximo">›</button>'}
       </section>`;
   }).join("");
   $("#fileiras").innerHTML = html;
   $("#vazio").hidden = html !== "";
-  $("#hero").hidden = busca !== "";
+  $("#hero").hidden = busca !== "" || filtro !== "Todos";
+  $("#filtros").innerHTML = ["Todos", B, M, A].map((f) => `<button data-nivel="${f}" aria-pressed="${f === filtro}">${f}</button>`).join("");
 }
-
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nivel]");
+  if (!b) return;
+  filtro = b.dataset.nivel;
+  desenharFileiras();
+});
 function verDetalhes(id) {
   const p = porId(id);
+  const campos = [["Recomendado para", p.paraQuem], ["Proposta", p.proposta], ["Como funciona", p.como],
+    ["O que é entregue", p.entrega], ["O que aumenta o valor", p.aumenta], ["Prazo estimado", p.prazo]];
   $("#detalhes").innerHTML = `
     <div class="linha"><h2>${p.nome}</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     ${arte(p)}
-    <dl class="dados">
-      <div><dt>Você recebe</dt><dd class="qtd">${robux(p.robux)}</dd></div>
-      <div><dt>Preço</dt><dd class="preco">${p.precoAntigo ? `<s>${dinheiro(p.precoAntigo)}</s>` : ""}${dinheiro(p.preco)}</dd></div>
-    </dl>
-    <h3>Informações importantes</h3>
-    <p class="info">${p.infoExtra}</p>
-    <button class="btn" data-add="${p.id}" data-fechar>Adicionar ao carrinho</button>`;
+    <p class="preco">${valor(p)}</p>
+    ${campos.map(([t, v]) => `<h3>${t}</h3><p class="info">${v}</p>`).join("")}
+    <p class="aviso">${AVISO}</p>
+    <button class="btn" data-add="${p.id}" data-fechar>Adicionar ao orçamento</button>`;
   $("#detalhes").showModal();
 }
 
-// ===== PEDIDO =====
+// ===== PEDIDO DE ORÇAMENTO =====
 async function salvarPedidoSupabase(ticket, itens, total) {
   if (!db) throw new Error("Supabase indisponível");
   const { error } = await db.from("pedidos").insert([{
-    pacote: itens.map((i) => `${i.qtd}x ${i.nome} (${robux(i.robux)})`).join(", "),
-    valor: total,
-    status: "pendente",
-    ticket_codigo: ticket
+    pacote: itens.map((i) => `${i.qtd}x ${i.nome}`).join(", "),
+    valor: total, status: "pendente", ticket_codigo: ticket
   }]);
   if (error) throw error;
 }
-
 async function finalizar() {
   const itens = itensDoCarrinho();
   if (!itens.length) return;
@@ -246,42 +170,57 @@ async function finalizar() {
     $("#carrinho").close();
     formAuth.reset();
     definirModo(false);
-    mensagem("Entre ou crie uma conta para finalizar o pedido.", true);
+    mensagem("Entre ou crie uma conta para pedir o orçamento.", true);
     $("#conta").showModal();
     return;
   }
   $("#finalizar").disabled = true;
   const ticket = `#TCK-${Math.floor(1000 + Math.random() * 9000)}`;
-  const texto = [`Cosmic Store - Pedido ${ticket}`, ...itensDoCarrinho().map((i) => `${i.qtd}x ${i.nome} (${robux(i.robux)}): ${dinheiro(i.preco * i.qtd)}`), `Total: ${dinheiro(totalCarrinho())}`].join("\n");
-  let statusBanco = "Pedido salvo no banco.";
-  try {
-    await salvarPedidoSupabase(ticket, itens, totalCarrinho());
-  } catch (erro) {
+  const texto = [`Cosmic Store - Orçamento ${ticket}`, ...itens.map((i) => `${i.qtd}x ${i.nome}: ${valor(i)}`), `Total: ${resumoValores()}`].join("\n");
+  let status = "Pedido registrado.";
+  try { await salvarPedidoSupabase(ticket, itens, totalCarrinho()); }
+  catch (erro) {
     console.error("Erro ao salvar pedido:", erro);
-    statusBanco = "Não foi possível salvar o pedido no banco agora.";
+    status = "Não foi possível registrar o pedido agora.";
   }
   $("#finalizar").disabled = false;
-  // FUTURO: gerar Pix e receber o comprovante (validar sempre no servidor)
   $("#resumo").innerHTML = `
-    <h2>Resumo do pedido</h2>
+    <h2>Resumo do orçamento</h2>
     <div class="ticket"><pre>${texto}</pre></div>
-    <p class="aviso">${statusBanco} Nenhum pagamento foi feito.</p>
+    <p class="aviso">${status} ${AVISO} Nenhum pagamento foi feito.</p>
     <div class="acoes">
       <button class="btn" id="copiar">Copiar resumo</button>
+      ${WHATSAPP ? `<a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Falar no WhatsApp</a>` : ""}
       <button class="btn secundario" data-fechar>Fechar</button>
     </div>`;
   $("#carrinho").close();
   $("#resumo").showModal();
   $("#copiar").onclick = async (e) => {
     const botao = e.target;
-    try {
-      await navigator.clipboard.writeText(texto);
-      botao.textContent = "Copiado";
-    } catch {
-      botao.textContent = "Toque no texto e copie";
-    }
+    try { await navigator.clipboard.writeText(texto); botao.textContent = "Copiado"; }
+    catch { botao.textContent = "Toque no texto e copie"; }
   };
 }
+
+// ===== ATENDIMENTO DO VENDEDOR (nada aqui é salvo) =====
+const formAtend = $("#formAtend");
+formAtend.elements.servico.replaceChildren(...produtos.map((p) => new Option(`${p.categoria} · ${p.nome}`, p.id)));
+function montarMensagem() {
+  const p = porId(formAtend.elements.servico.value) || produtos[0];
+  const total = Number(formAtend.elements.total.value) || 0;
+  const pix = formAtend.elements.pix.value.trim();
+  $("#guiaServico").textContent = `${p.paraQuem} ${valor(p)}.`;
+  formAtend.elements.texto.value = [`Olá! Para o seu negócio, indico: ${p.nome}.`, p.proposta,
+    total ? `Valor combinado: ${dinheiro(total)}. Entrada de ${dinheiro(total / 2)} e ${dinheiro(total / 2)} na entrega.` : `${valor(p)}. Pagamento 50% na entrada e 50% na entrega.`,
+    "Domínio e hospedagem são orçados à parte.", pix ? `Pix para a entrada: ${pix}` : ""].filter(Boolean).join("\n");
+}
+formAtend.oninput = (e) => { if (e.target.name !== "texto") montarMensagem(); };
+formAtend.onsubmit = async (e) => {
+  e.preventDefault();
+  try { await navigator.clipboard.writeText(formAtend.elements.texto.value); $("#guiaServico").textContent = "Mensagem copiada."; }
+  catch { formAtend.elements.texto.select(); }
+};
+montarMensagem();
 
 // ===== AUTENTICAÇÃO (Supabase Auth + tabela perfis) =====
 // O perfil é criado por um gatilho no banco (supabase_perfis.sql), sempre como cliente.
@@ -459,9 +398,9 @@ function passoExclusao(passo) {
 }
 
 const SISTEMAS = {
-  vendedor: { nome: "Sistema Vendedor", abas: { futuro: "Tickets e bots" } },
+  vendedor: { nome: "Sistema Vendedor", abas: { atendimento: "Atendimento", futuro: "Tickets e bots" } },
   admin: { nome: "Sistema Admin", abas: { equipe: "Vendedores", futuro: "Tickets e bots" } },
-  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", futuro: "Tickets e bots" } }
+  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", futuro: "Tickets e bots" } }
 };
 
 // o cargo sempre vem do banco; esconder botões é só visual, o RLS é que protege
@@ -564,7 +503,9 @@ $("#navMenu").innerHTML = CATEGORIAS.map((c, n) => `<button data-secao="${n}">${
 function irParaSecao(n) {
   $("#menu").close();
   irParaLoja();
-  if ($("#busca").value) { $("#busca").value = ""; desenharFileiras(); }
+  $("#busca").value = "";
+  filtro = "Todos";
+  desenharFileiras();
   requestAnimationFrame(() => document.getElementById(`sec-${n}`)?.scrollIntoView({ behavior: "smooth" }));
 }
 
@@ -627,7 +568,7 @@ const CARGOS = {
   vendedor: {
     nome: "Vendedor", regra: "A senha precisa de 10+ caracteres, com maiúscula, minúscula e número.",
     opcoes: { tickets: "Atender tickets (futuro)", bots: "Usar bots (futuro)" },
-    pode: "Cuidar das vendas. Tickets e bots chegarão em etapas futuras.",
+    pode: "Orientar o cliente sobre a solução certa, explicar valores e o pagamento 50% + 50% e passar o Pix combinado.",
     obrigacoes: "Atender com respeito, proteger os dados dos clientes e nunca pedir senhas."
   },
   admin: {
