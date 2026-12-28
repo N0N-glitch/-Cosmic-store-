@@ -15,7 +15,7 @@ const db = window.supabase
   : null;
 
 // ===== SERVIÇOS: edite aqui (textos do levantamento do portfólio) =====
-console.info("Cosmic Store: versão 10 (sites e sistemas)");
+console.info("Cosmic Store: versão 11 (tickets e chat)");
 // preco: null = sob consulta. A imagem de cada item é img/catalogo/<slug>.webp
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -165,7 +165,7 @@ async function salvarPedidoSupabase(ticket, itens, total) {
 async function finalizar() {
   const itens = itensDoCarrinho();
   if (!itens.length) return;
-  // pedidos só podem ser criados por quem está logado (regra do banco)
+  // tickets só podem ser criados por quem está logado (regra do banco)
   if (!(await getUsuarioAtual())) {
     $("#carrinho").close();
     formAuth.reset();
@@ -174,31 +174,42 @@ async function finalizar() {
     $("#conta").showModal();
     return;
   }
-  $("#finalizar").disabled = true;
-  const ticket = `#TCK-${Math.floor(1000 + Math.random() * 9000)}`;
-  const texto = [`Cosmic Store - Orçamento ${ticket}`, ...itens.map((i) => `${i.qtd}x ${i.nome}: ${valor(i)}`), `Total: ${resumoValores()}`].join("\n");
-  let status = "Pedido registrado.";
-  try { await salvarPedidoSupabase(ticket, itens, totalCarrinho()); }
-  catch (erro) {
-    console.error("Erro ao salvar pedido:", erro);
-    status = "Não foi possível registrar o pedido agora.";
-  }
-  $("#finalizar").disabled = false;
+  const texto = [...itens.map((i) => `${i.qtd}x ${i.nome}: ${valor(i)}`), `Total: ${resumoValores()}`].join("\n");
   $("#resumo").innerHTML = `
     <h2>Resumo do orçamento</h2>
     <div class="ticket"><pre>${texto}</pre></div>
-    <p class="aviso">${status} ${AVISO} Nenhum pagamento foi feito.</p>
+    <div class="campos"><textarea id="msgInicial" rows="3" maxlength="1000" placeholder="Mensagem inicial (opcional)" aria-label="Mensagem inicial"></textarea></div>
+    <p class="aviso">${AVISO} Nenhum pagamento foi feito.</p>
+    <p class="erro" role="alert"></p>
     <div class="acoes">
-      <button class="btn" id="copiar">Copiar resumo</button>
-      ${WHATSAPP ? `<a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Falar no WhatsApp</a>` : ""}
+      <button class="btn" id="abrirTicket">Abrir ticket de atendimento</button>
       <button class="btn secundario" data-fechar>Fechar</button>
     </div>`;
   $("#carrinho").close();
   $("#resumo").showModal();
-  $("#copiar").onclick = async (e) => {
+  $("#abrirTicket").onclick = async (e) => {
     const botao = e.target;
-    try { await navigator.clipboard.writeText(texto); botao.textContent = "Copiado"; }
-    catch { botao.textContent = "Toque no texto e copie"; }
+    botao.disabled = true;
+    const total = totalCarrinho();
+    const { data, error } = await db.rpc("criar_ticket", {
+      p_itens: itens.map((i) => ({ id: i.id, nome: i.nome, qtd: i.qtd, preco: i.preco })),
+      p_total: total,
+      p_consulta: itens.some((i) => i.preco === null),
+      p_mensagem: $("#msgInicial").value
+    });
+    if (error) {
+      console.error(`Erro ao criar ticket: ${error.code} - ${error.message}`);
+      $("#resumo .erro").textContent = error.message;
+      botao.disabled = false;
+      return;
+    }
+    // mantém o registro na tabela pedidos, sem travar o atendimento se falhar
+    salvarPedidoSupabase(data.numero, itens, total).catch((erro) => console.error("Erro ao salvar pedido:", erro));
+    carrinho = {};
+    try { localStorage.removeItem(CHAVE); } catch {}
+    desenharCarrinho();
+    $("#resumo").close();
+    abrirChat(data.id);
   };
 }
 
@@ -294,6 +305,7 @@ function traduzirErro(erro) {
 async function atualizarBotaoConta() {
   const u = await getUsuarioAtual();
   $("#abrirConta").textContent = u ? "Configurações da conta" : "Entrar / Criar conta";
+  $("#meusTickets").hidden = !u;
   mostrarAcesso(u ? await meuCargo() : null);
 }
 
@@ -398,9 +410,9 @@ function passoExclusao(passo) {
 }
 
 const SISTEMAS = {
-  vendedor: { nome: "Sistema Vendedor", abas: { atendimento: "Atendimento", futuro: "Tickets e bots" } },
-  admin: { nome: "Sistema Admin", abas: { equipe: "Vendedores", futuro: "Tickets e bots" } },
-  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", futuro: "Tickets e bots" } }
+  vendedor: { nome: "Sistema Vendedor", abas: { fila: "Tickets", atendimento: "Atendimento", futuro: "Bots" } },
+  admin: { nome: "Sistema Admin", abas: { fila: "Tickets", historico: "Tickets já atendidos", equipe: "Vendedores", futuro: "Bots" } },
+  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", fila: "Tickets", historico: "Tickets já atendidos", futuro: "Bots" } }
 };
 
 // o cargo sempre vem do banco; esconder botões é só visual, o RLS é que protege
@@ -419,36 +431,45 @@ function mostrarAcesso(cargo) {
 }
 
 let pedidoPagina = 0;
+const rotaPrivada = (r) => ["#conta", "#sistema", "#tickets"].includes(r) || r.startsWith("#ticket-");
 async function mostrarPagina() {
   const pedido = ++pedidoPagina;
   const rota = location.hash;
-  const privada = rota === "#conta" || rota === "#sistema";
-  const u = privada ? await getUsuarioAtual() : null;
+  const u = rotaPrivada(rota) ? await getUsuarioAtual() : null;
   const cargo = u ? await meuCargo() : null;
   if (pedido !== pedidoPagina) return; // a pessoa já mudou de tela
 
-  const sistema = Boolean(u && rota === "#sistema" && SISTEMAS[cargo]);
-  const conta = Boolean(u && !sistema);
-  $("main").hidden = sistema || conta;
-  $("#paginaConta").hidden = !conta;
-  $("#paginaSistema").hidden = !sistema;
-  document.body.classList.toggle("fora", sistema || conta);
+  let tela = null;
+  if (u) tela = rota === "#tickets" ? "paginaMeus" : rota.startsWith("#ticket-") ? "paginaChat" :
+    rota === "#sistema" && SISTEMAS[cargo] ? "paginaSistema" : "paginaConta";
+  $("main").hidden = Boolean(tela);
+  ["paginaConta", "paginaSistema", "paginaMeus", "paginaChat"].forEach((id) => ($(`#${id}`).hidden = id !== tela));
+  document.body.classList.toggle("fora", Boolean(tela));
+  chatAtual = tela === "paginaChat" ? rota.slice("#ticket-".length) : null;
   if (u) mostrarAcesso(cargo);
-  if (sistema) abrirSistema(cargo);
-  if (conta) {
+  chatCargo = cargo;
+  if (tela === "paginaSistema") abrirSistema(cargo);
+  if (tela === "paginaMeus") listarMeus();
+  if (tela === "paginaChat") {
+    chatAssinatura = "";
+    $("#chatMsgs").replaceChildren();
+    $("#chatTitulo").textContent = "Carregando...";
+    $("#chatInfo").textContent = $("#chatAviso").textContent = "";
+    $("#formChat").hidden = $("#chatEncerrar").hidden = true;
+    atualizarChat();
+  }
+  if (tela === "paginaConta") {
     $("#pNome").textContent = u.nome;
     $("#pUsuario").textContent = u.nome_usuario ? `@${u.nome_usuario}` : "-";
     $("#pEmail").textContent = u.email;
     $("#pCargo").textContent = CARGOS[cargo]?.nome || "-";
     passoExclusao(0);
   }
-  if (sistema || conta) window.scrollTo(0, 0);
+  if (tela) window.scrollTo(0, 0);
 }
 
 function irParaLoja() {
-  if (location.hash === "#conta" || location.hash === "#sistema") {
-    history.replaceState(null, "", location.pathname + location.search);
-  }
+  if (rotaPrivada(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   mostrarPagina();
 }
 
@@ -567,7 +588,7 @@ const CARGOS = {
   super_admin: { nome: "Super Admin" },
   vendedor: {
     nome: "Vendedor", regra: "A senha precisa de 10+ caracteres, com maiúscula, minúscula e número.",
-    opcoes: { tickets: "Atender tickets (futuro)", bots: "Usar bots (futuro)" },
+    opcoes: { tickets: "Atender tickets", bots: "Usar bots (futuro)" },
     pode: "Orientar o cliente sobre a solução certa, explicar valores e o pagamento 50% + 50% e passar o Pix combinado.",
     obrigacoes: "Atender com respeito, proteger os dados dos clientes e nunca pedir senhas."
   },
@@ -609,6 +630,7 @@ function preencherCargo() {
 
 const linha = (texto) => Object.assign(document.createElement("p"), { className: "item", textContent: texto });
 
+let abaAtual = "";
 function abrirSistema(cargo) {
   const { nome, abas } = SISTEMAS[cargo];
   $("#sisTitulo").textContent = nome;
@@ -617,6 +639,9 @@ function abrirSistema(cargo) {
     $("#abas").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.aba === id));
     if (id === "avisos") { listarAvisos(); listarConvites(); }
     if (id === "equipe") listarEquipe();
+    if (id === "fila") listarFila();
+    if (id === "historico") listarHistorico();
+    abaAtual = id;
   };
   $("#abas").replaceChildren(...Object.entries(abas).map(([id, rotulo]) => {
     const b = Object.assign(document.createElement("button"), { type: "button", textContent: rotulo });
@@ -624,7 +649,7 @@ function abrirSistema(cargo) {
     b.onclick = () => abrirAba(id);
     return b;
   }));
-  abrirAba(Object.keys(abas)[0]);
+  abrirAba(abas[abaAtual] ? abaAtual : Object.keys(abas)[0]);
   if (cargo === "super_admin") {
     formPromo.reset();
     formPromo.elements.alvo.value = "";
@@ -826,3 +851,153 @@ $("#formRecuperar").onsubmit = async (e) => {
   $("#recuperar").close();
   alert("Senha redefinida.");
 };
+
+// ===== TICKETS E CHAT (as regras ficam no banco: supabase_tickets.sql) =====
+let chatAtual = null, chatCargo = null, chatAssinatura = "", ticketAberto = null;
+const STATUS = { esperando: "Esperando atendimento", em_atendimento: "Em atendimento", encerrado: "Encerrado" };
+const el = (tag, classe, texto) => Object.assign(document.createElement(tag), { className: classe || "", textContent: texto || "" });
+const euId = async () => (await db.auth.getSession()).data.session?.user.id;
+
+function ha(data) {
+  const min = Math.max(0, Math.floor((Date.now() - new Date(data)) / 60000));
+  return min < 60 ? `há ${min} min` : min < 1440 ? `há ${Math.floor(min / 60)} h` : `há ${Math.floor(min / 1440)} d`;
+}
+function perguntar(texto) {
+  const d = $("#confirmar");
+  $("#confirmarTexto").textContent = texto;
+  d.returnValue = "";
+  d.showModal();
+  return new Promise((ok) => d.addEventListener("close", () => ok(d.returnValue === "sim"), { once: true }));
+}
+function resumoTicket(t) {
+  const total = Number(t.valor_total);
+  return [`Assunto: ${t.assunto}`, ...(t.itens || []).map((i) => `${i.qtd}x ${i.nome}`),
+    total ? `Total estimado: a partir de ${dinheiro(total)} (entrada ${dinheiro(total / 2)} e entrega ${dinheiro(total / 2)})` : "Valor sob consulta",
+    total && t.sob_consulta ? "Há também itens sob consulta." : "",
+    `Mensagem inicial: ${t.mensagem_inicial || "nenhuma"}`,
+    `Aberto em ${new Date(t.created_at).toLocaleString("pt-BR")}`,
+    t.vendedor_nome ? `Atendente: @${t.vendedor_nome}` : ""].filter(Boolean).join("\n");
+}
+const abrirChat = (id) => { location.hash = `ticket-${id}`; };
+
+function cartaoTicket(t, eu) {
+  const d = el("details", "ticket-card");
+  d.open = ticketAberto === t.id;
+  const s = el("summary");
+  const esquerda = el("span");
+  esquerda.append(el("strong", "", t.numero), el("small", "", `@${t.cliente_nome}`));
+  const direita = el("span", "direita");
+  direita.append(el("small", "", ha(t.created_at)), el("span", `selo ${t.status}`, STATUS[t.status]));
+  s.append(esquerda, direita);
+  s.onclick = () => { ticketAberto = d.open ? null : t.id; };
+  const corpo = el("div", "corpo");
+  corpo.append(el("p", "info", resumoTicket(t)));
+  const botao = (texto, classe, acao) => {
+    const b = el("button", classe, texto);
+    b.type = "button";
+    b.onclick = acao;
+    corpo.append(b);
+  };
+  if (t.status === "esperando") {
+    // mensagens enviadas enquanto espera
+    const extras = el("p", "info");
+    corpo.append(extras);
+    d.ontoggle = async () => {
+      if (!d.open) return;
+      const { data } = await db.from("ticket_mensagens").select("texto").eq("ticket_id", t.id).order("id");
+      extras.textContent = (data || []).map((m) => `• ${m.texto}`).join("\n");
+    };
+    botao("Atender este ticket", "btn", async () => {
+      if (!(await perguntar("Deseja atender este cliente?"))) return;
+      const { error } = await db.rpc("assumir_ticket", { p_ticket: t.id });
+      if (error) { alert(error.message); return listarFila(); }
+      abrirChat(t.id);
+    });
+    botao("Deixar para outro vendedor", "btn secundario", () => { ticketAberto = null; d.open = false; });
+  } else {
+    botao(t.vendedor_id === eu ? "Abrir chat" : "Ler conversa", "btn", () => abrirChat(t.id));
+  }
+  d.append(s, corpo);
+  return d;
+}
+
+async function listarTickets(alvo, consulta, vazio) {
+  const { data, error } = await consulta;
+  if (error) console.error(`Erro ao listar tickets: ${error.code} - ${error.message}`);
+  const eu = await euId();
+  $(alvo).replaceChildren(...(data?.length ? data.map((t) => cartaoTicket(t, eu))
+    : [linha(error ? "Não foi possível carregar." : vazio)]));
+}
+// esperando primeiro, do mais antigo para o mais novo
+const listarFila = () => listarTickets("#filaTickets", db.from("tickets").select("*").neq("status", "encerrado")
+  .order("status", { ascending: false }).order("created_at"), "Nenhum ticket na fila.");
+const listarHistorico = () => listarTickets("#historicoTickets", db.from("tickets").select("*")
+  .eq("status", "encerrado").order("created_at", { ascending: false }).limit(100), "Nenhum ticket encerrado.");
+
+async function listarMeus() {
+  const eu = await euId();
+  const { data } = await db.from("tickets").select("*").eq("cliente_id", eu).order("created_at", { ascending: false });
+  $("#listaMeus").replaceChildren(...(data?.length ? data.map((t) => {
+    const b = el("button", "item", `${t.numero} · ${STATUS[t.status]} · ${ha(t.created_at)}`);
+    b.onclick = () => abrirChat(t.id);
+    return b;
+  }) : [linha("Você ainda não abriu nenhum ticket.")]));
+}
+
+async function atualizarChat() {
+  const id = chatAtual;
+  if (!id) return;
+  const [t, m, eu] = await Promise.all([
+    db.from("tickets").select("*").eq("id", id).maybeSingle(),
+    db.from("ticket_mensagens").select("id, autor_id, autor_nome, texto, created_at").eq("ticket_id", id).order("id").limit(500),
+    euId()
+  ]);
+  if (id !== chatAtual) return;
+  const k = t.data;
+  if (t.error || m.error) console.error("Erro no chat:", (t.error || m.error).message);
+  $("#chatTitulo").textContent = k ? `${k.numero} · ${STATUS[k.status]}` : "Atendimento indisponível";
+  $("#chatInfo").textContent = k ? resumoTicket(k) : "";
+  const participa = Boolean(k && k.status !== "encerrado" && (k.cliente_id === eu || k.vendedor_id === eu));
+  $("#formChat").hidden = !participa;
+  const admin = ["admin", "super_admin"].includes(chatCargo);
+  $("#chatEncerrar").hidden = !(k && k.status !== "encerrado" && (participa || admin));
+  const assinatura = `${id}:${m.data?.length}`;
+  if (assinatura === chatAssinatura) return;
+  chatAssinatura = assinatura;
+  $("#chatMsgs").replaceChildren(...(m.data?.length ? m.data.map((x) => {
+    const balao = el("div", x.autor_id === eu ? "balao meu" : "balao");
+    balao.append(el("small", "", `@${x.autor_nome} · ${new Date(x.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`), el("span", "", x.texto));
+    return balao;
+  }) : [linha("Nenhuma mensagem ainda.")]));
+  $("#chatMsgs").scrollTop = $("#chatMsgs").scrollHeight;
+}
+
+$("#formChat").onsubmit = async (e) => {
+  e.preventDefault();
+  const campo = e.target.elements.texto;
+  const texto = campo.value.trim();
+  if (!texto) return;
+  const botao = e.target.querySelector("button");
+  botao.disabled = true;
+  const { error } = await db.rpc("enviar_mensagem", { p_ticket: chatAtual, p_texto: texto });
+  botao.disabled = false;
+  $("#chatAviso").textContent = error ? error.message : "";
+  if (!error) campo.value = "";
+  atualizarChat();
+};
+$("#chatEncerrar").onclick = async () => {
+  if (!(await perguntar("Encerrar este atendimento?"))) return;
+  const { error } = await db.rpc("encerrar_ticket", { p_ticket: chatAtual });
+  $("#chatAviso").textContent = error ? error.message : "";
+  atualizarChat();
+};
+$("#chatVoltar").onclick = () => history.back();
+$("#meusTickets").onclick = () => { $("#menu").close(); location.hash = "tickets"; };
+
+// atualização simples a cada 4 s, só com a tela visível
+let voltas = 0;
+if (db) setInterval(() => {
+  if (document.hidden) return;
+  if (!$("#paginaChat").hidden) atualizarChat();
+  else if (++voltas % 3 === 0 && !$("#paginaSistema").hidden && !$('[data-painel="fila"]').hidden) listarFila();
+}, 4000);
