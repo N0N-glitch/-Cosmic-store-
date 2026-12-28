@@ -6,7 +6,7 @@
   <title>Cosmic Store | Sites e sistemas sob medida</title>
   <meta name="description" content="Sites, cardápios digitais e sistemas para o seu negócio. A partir de R$ 50.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2309090b'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='%23ff5a1f'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <header class="topo">
@@ -20,6 +20,7 @@
   <dialog id="menu" class="gaveta">
     <div class="linha"><h2>Menu</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     <nav id="navMenu"></nav>
+    <button type="button" class="btn secundario" id="meusTickets" hidden>Meus atendimentos</button>
     <button type="button" class="btn secundario" id="sistemaMenu" data-sistema hidden></button>
     <button id="abrirConta" class="btn">Entrar / Criar conta</button>
   </dialog>
@@ -112,11 +113,39 @@
       </form>
     </div>
 
+    <div data-painel="fila" class="painel"><div class="lista" id="filaTickets"></div></div>
+    <div data-painel="historico" class="painel"><div class="lista" id="historicoTickets"></div></div>
+
     <div data-painel="futuro" class="painel">
-      <div class="bloco vago"><h2>Tickets</h2><p>Disponível em uma etapa futura.</p></div>
       <div class="bloco vago"><h2>Bots</h2><p>Disponível em uma etapa futura.</p></div>
     </div>
   </section>
+
+  <section id="paginaMeus" class="pagina larga" hidden>
+    <button type="button" class="btn secundario" data-loja>‹ Voltar para a loja</button>
+    <h1>Meus atendimentos</h1>
+    <div class="lista" id="listaMeus"></div>
+  </section>
+
+  <section id="paginaChat" class="pagina larga" hidden>
+    <button type="button" class="btn secundario" id="chatVoltar">‹ Voltar</button>
+    <h1 id="chatTitulo"></h1>
+    <details class="bloco"><summary>Resumo do pedido</summary><p class="info" id="chatInfo"></p></details>
+    <div id="chatMsgs" class="chat" aria-live="polite"></div>
+    <p class="erro" id="chatAviso" role="alert"></p>
+    <form id="formChat" class="enviar">
+      <input name="texto" maxlength="1000" placeholder="Escreva sua mensagem" aria-label="Mensagem" autocomplete="off">
+      <button class="btn">Enviar</button>
+    </form>
+    <button type="button" class="btn secundario" id="chatEncerrar">Encerrar atendimento</button>
+  </section>
+
+  <dialog id="confirmar" class="modal">
+    <form method="dialog" class="campos">
+      <p id="confirmarTexto"></p>
+      <div class="acoes"><button class="btn" value="sim">Sim</button><button class="btn secundario" value="nao">Cancelar</button></div>
+    </form>
+  </dialog>
 
   <dialog id="detalhes" class="modal"></dialog>
 
@@ -175,6 +204,6 @@
   <!-- FUTURO: chat com bot (botão flutuante e janela) -->
   <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=10"></script>
+  <script src="script.js?v=11"></script>
 </body>
 </html>
