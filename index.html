@@ -4,16 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cosmic Store | Sites e sistemas sob medida</title>
-  <meta name="description" content="Sites, cardápios digitais e sistemas para o seu negócio. A partir de R$ 50.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070715'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='%238b5cf6'/%3E%3C/svg%3E">
+  <meta name="description" content="Cosmic Store — criação de sites, cardápios digitais, catálogos e sistemas sob medida.">
+  <link rel="icon" href="img/logo.jpg" type="image/jpeg">
+  <link rel="apple-touch-icon" href="img/logo.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <header class="topo">
-    <a class="logo" href="#">
+    <a class="logo" href="#inicio" id="marcaTopo">
       <img src="img/logo.jpg" alt="" class="logo-img">
       <span>Cosmic Store</span>
     </a>
@@ -32,56 +33,185 @@
   </dialog>
 
   <main>
-    <section id="hero" class="hero"></section>
+    <section id="inicioVitrine" class="vitrine-inicial">
+      <div class="hero-apresentacao" id="inicio">
+        <div class="hero-apresentacao-grid">
+          <div class="surge">
+            <span class="etiqueta-cosmo">✦ Desenvolvimento web &amp; sistemas</span>
+            <h1>Seu projeto merece um <span class="texto-gradiente">site extraordinário.</span></h1>
+            <p class="lead-inicial">Criamos websites modernos, catálogos, cardápios digitais e sistemas sob medida para transformar suas ideias em soluções reais.</p>
+            <div class="acoes">
+              <button type="button" class="btn" data-ir-catalogo="Todos">Catálogo de serviços</button>
+              <a class="btn secundario" href="#portfolio">Ver portfólio ↗</a>
+            </div>
+          </div>
 
-    <div class="faixa" aria-label="Soluções da Cosmic Store">
-      <div>
-        <p>✦ Cardápio digital ✦ Catálogo online ✦ Landing page ✦ Site institucional ✦ Agendamento ✦ Sistemas sob medida &nbsp;</p>
-        <p aria-hidden="true">✦ Cardápio digital ✦ Catálogo online ✦ Landing page ✦ Site institucional ✦ Agendamento ✦ Sistemas sob medida &nbsp;</p>
+          <div class="preview-navegador surge" aria-hidden="true">
+            <div class="janela-navegador">
+              <div class="janela-pontos"><i></i><i></i><i></i></div>
+              <div class="janela-corpo">
+                <div class="janela-topo"><b>SEU PROJETO</b><span>COSMIC STORE</span></div>
+                <h3>Ideias que ganham<br><span class="texto-gradiente">vida na web.</span></h3>
+                <p>Estrutura pensada para sua marca e seus clientes.</p>
+                <div class="janela-barra"></div>
+                <div class="janela-barra curta"></div>
+                <div class="janela-cartoes"><div></div><div></div><div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <div class="barra-catalogo">
-      <input id="busca" type="search" placeholder="Buscar serviços" aria-label="Buscar serviços">
-      <nav id="filtros" class="abas" aria-label="Filtrar por nível"></nav>
-    </div>
-    <div id="fileiras"></div>
+      <div class="faixa" aria-label="Soluções da Cosmic Store">
+        <div>
+          <p>✦ Cardápio digital ✦ Catálogo online ✦ Landing page ✦ Site institucional ✦ Agendamento ✦ Sistemas sob medida &nbsp;</p>
+          <p aria-hidden="true">✦ Cardápio digital ✦ Catálogo online ✦ Landing page ✦ Site institucional ✦ Agendamento ✦ Sistemas sob medida &nbsp;</p>
+        </div>
+      </div>
 
-    <section class="sobre surge" id="sec-historia">
-      <div>
-        <h2>Por que a Cosmic Store existe</h2>
-        <p>Muita gente boa vende todos os dias sem ter um lugar próprio na internet: vendedores, autônomos e comércios locais que ainda dependem de fotos soltas e mensagens perdidas.</p>
-        <p>A loja nasceu para dar a esses negócios a chance de ter site, cardápio digital, catálogo ou sistema sob medida por um preço mais acessível, com atendimento próximo e soluções pensadas para funcionar no dia a dia.</p>
-      </div>
-      <div class="capa mascote" data-midia="historia">
-        <span class="mascote-badge">✦ Órbita Cosmic</span>
-        <strong>Astronauta em breve</strong>
-        <small>Mascote da loja no espaço</small>
-      </div>
+      <section class="bloco-secao surge" id="sec-solucoes">
+        <div class="cabecalho-secao">
+          <span class="kicker">O que desenvolvemos</span>
+          <h2>Um site ou sistema para cada etapa</h2>
+          <p>Escolha o estilo que combina com o seu momento e abra o catálogo para montar seu orçamento.</p>
+        </div>
+        <div class="grade-solucoes">
+          <article class="card-vitrine">
+            <div class="icone-vitrine">↗</div>
+            <h3>Landing pages</h3>
+            <p>Páginas focadas em apresentar uma oferta, serviço ou campanha com clareza.</p>
+            <button type="button" class="link-acao" data-ir-catalogo="Médios / Sites">Ver no catálogo →</button>
+          </article>
+          <article class="card-vitrine">
+            <div class="icone-vitrine">▤</div>
+            <h3>Sites institucionais</h3>
+            <p>Apresente sua empresa, história, serviços e canais de contato com credibilidade.</p>
+            <button type="button" class="link-acao" data-ir-catalogo="Médios / Sites">Ver no catálogo →</button>
+          </article>
+          <article class="card-vitrine">
+            <div class="icone-vitrine">✧</div>
+            <h3>Portfólios</h3>
+            <p>Mostre seus trabalhos e projetos em uma vitrine organizada e visual.</p>
+            <a class="link-acao" href="#portfolio">Ver portfólio →</a>
+          </article>
+          <article class="card-vitrine">
+            <div class="icone-vitrine">▦</div>
+            <h3>Catálogos digitais</h3>
+            <p>Organize serviços ou produtos em páginas fáceis de navegar e filtrar.</p>
+            <button type="button" class="link-acao" data-ir-catalogo="Básicos">Ver no catálogo →</button>
+          </article>
+          <article class="card-vitrine">
+            <div class="icone-vitrine">☷</div>
+            <h3>Cardápios digitais</h3>
+            <p>Apresente itens e pedidos de forma prática para o seu atendimento.</p>
+            <button type="button" class="link-acao" data-ir-catalogo="Básicos">Ver no catálogo →</button>
+          </article>
+          <article class="card-vitrine">
+            <div class="icone-vitrine">✦</div>
+            <h3>Projetos sob medida</h3>
+            <p>Sistemas, fluxos de atendimento e ferramentas adaptadas à sua operação.</p>
+            <button type="button" class="link-acao" data-ir-catalogo="Avançados / Sistemas">Ver no catálogo →</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="sobre surge" id="sec-historia">
+        <div>
+          <span class="kicker">Nossa história</span>
+          <h2>Por que a Cosmic Store existe</h2>
+          <p>Muita gente boa vende todos os dias sem ter um lugar próprio na internet: vendedores, autônomos e comércios locais que ainda dependem de fotos soltas e mensagens perdidas.</p>
+          <p>A loja nasceu para dar a esses negócios a chance de ter site, cardápio digital, catálogo ou sistema sob medida por um preço mais acessível, com atendimento próximo e soluções pensadas para funcionar no dia a dia.</p>
+        </div>
+        <div class="capa mascote" data-midia="historia">
+          <span class="mascote-badge">✦ Órbita Cosmic</span>
+          <strong>Astronauta em breve</strong>
+          <small>Mascote da loja no espaço</small>
+        </div>
+      </section>
+
+      <section class="bloco-secao surge" id="portfolio">
+        <div class="cabecalho-secao">
+          <span class="kicker">Portfólio &amp; vitrines</span>
+          <h2>Exemplos de estrutura e estilo</h2>
+          <p>Modelos conceituais para você visualizar possibilidades de layout antes de pedir seu orçamento.</p>
+        </div>
+        <div class="grade-solucoes">
+          <article class="card-vitrine demo-card">
+            <div class="demo-topo">
+              <div class="mini-site"><b>PORTFÓLIO • CRIATIVO</b><div></div><div></div></div>
+            </div>
+            <div class="demo-corpo">
+              <span class="tag-demo">Portfólio</span>
+              <h3>Vitrine Criativa</h3>
+              <p>Apresentação visual para projetos, trabalhos autorais e serviços.</p>
+              <button type="button" class="link-acao" data-ir-catalogo="Médios / Sites">Quero um projeto assim →</button>
+            </div>
+          </article>
+
+          <article class="card-vitrine demo-card">
+            <div class="demo-topo">
+              <div class="mini-site"><b>INSTITUCIONAL • MARCA</b><div></div><div></div></div>
+            </div>
+            <div class="demo-corpo">
+              <span class="tag-demo">Institucional</span>
+              <h3>Presença de Marca</h3>
+              <p>Estrutura clara para apresentar história, diferenciais e canais oficiais.</p>
+              <button type="button" class="link-acao" data-ir-catalogo="Médios / Sites">Quero um projeto assim →</button>
+            </div>
+          </article>
+
+          <article class="card-vitrine demo-card">
+            <div class="demo-topo">
+              <div class="mini-site"><b>CATÁLOGO • SERVIÇOS</b><div></div><div></div></div>
+            </div>
+            <div class="demo-corpo">
+              <span class="tag-demo">Catálogo &amp; Menu</span>
+              <h3>Catálogo Essencial</h3>
+              <p>Organização direta de itens, pacotes e solicitações de orçamento.</p>
+              <button type="button" class="link-acao" data-ir-catalogo="Básicos">Quero um projeto assim →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="sobre surge" id="sec-fluxo">
+        <div>
+          <span class="kicker">Passo a passo</span>
+          <h2>Como funciona</h2>
+          <ol class="passos">
+            <li><strong>Escolha os serviços</strong> no catálogo e abra o Carrinho.</li>
+            <li><strong>Peça o orçamento</strong> e abra um ticket. É preciso estar logado.</li>
+            <li><strong>Aguarde na fila</strong> até um atendente assumir. Pode haver espera.</li>
+            <li><strong>Alinhe no chat</strong> o que está incluso e o que não está (domínio e hospedagem são à parte), os prazos e o pagamento: 50% na entrada e 50% na entrega.</li>
+            <li><strong>Acompanhe a produção</strong>, que começa após a entrada e o alinhamento.</li>
+          </ol>
+          <div class="acoes" style="margin-top:18px;">
+            <button type="button" class="btn" data-ir-catalogo="Todos">Ir para o catálogo de serviços</button>
+          </div>
+        </div>
+        <div class="capa mascote" data-midia="fluxo">
+          <span class="mascote-badge">✦ Missão &amp; Fluxo</span>
+          <strong>Astronauta em breve</strong>
+          <small>Guia espacial de atendimento</small>
+        </div>
+      </section>
     </section>
 
-    <section class="sobre surge" id="sec-fluxo">
-      <div>
-        <h2>Como funciona</h2>
-        <ol class="passos">
-          <li><strong>Escolha os serviços</strong> no catálogo e abra o Carrinho.</li>
-          <li><strong>Peça o orçamento</strong> e abra um ticket. É preciso estar logado.</li>
-          <li><strong>Aguarde na fila</strong> até um atendente assumir. Pode haver espera.</li>
-          <li><strong>Alinhe no chat</strong> o que está incluso e o que não está (domínio e hospedagem são à parte), os prazos e o pagamento: 50% na entrada e 50% na entrega.</li>
-          <li><strong>Acompanhe a produção</strong>, que começa após a entrada e o alinhamento.</li>
-        </ol>
+    <section id="catalogoVisao" class="catalogo-visao" hidden>
+      <div class="barra-catalogo">
+        <button type="button" class="btn secundario" id="voltarInicioVitrine">‹ Início</button>
+        <input id="busca" type="search" placeholder="Buscar serviços" aria-label="Buscar serviços">
+        <nav id="filtros" class="abas" aria-label="Filtrar por nível"></nav>
       </div>
-      <div class="capa mascote" data-midia="fluxo">
-        <span class="mascote-badge">✦ Missão &amp; Fluxo</span>
-        <strong>Astronauta em breve</strong>
-        <small>Guia espacial de atendimento</small>
-      </div>
+      <section id="hero" class="hero"></section>
+      <div id="fileiras"></div>
+      <p id="vazio" class="vazio" hidden>Nenhum serviço encontrado. Tente buscar outro nome.</p>
     </section>
 
     <p class="rodape">Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega.</p>
-    <p id="vazio" class="vazio" hidden>Nenhum serviço encontrado. Tente buscar outro nome.</p>
   </main>
 
+  <!-- Demais seções e modais mantidos exatamente iguais -->
   <section id="paginaConta" class="pagina" hidden>
     <button type="button" class="btn secundario" id="voltarLoja" data-loja>‹ Voltar para a loja</button>
     <h1>Configurações da conta</h1>
@@ -306,6 +436,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=20"></script>
+  <script src="script.js?v=21"></script>
 </body>
 </html>
