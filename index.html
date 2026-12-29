@@ -6,7 +6,10 @@
   <title>Cosmic Store | Sites e sistemas sob medida</title>
   <meta name="description" content="Sites, cardápios digitais e sistemas para o seu negócio. A partir de R$ 50.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070715'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='%238b5cf6'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
   <header class="topo">
@@ -14,18 +17,15 @@
       <img src="img/logo.jpg" alt="" class="logo-img">
       <span>Cosmic Store</span>
     </a>
-    <input id="busca" type="search" placeholder="Buscar serviços" aria-label="Buscar serviços">
-    <button id="abrirCarrinho" class="btn secundario">Carrinho <span id="contador">0</span></button>
-    <button id="abrirMenu" class="btn secundario" aria-label="Abrir menu">☰</button>
+    <div class="topo-acoes">
+      <button id="abrirCarrinho" class="btn secundario">Carrinho <span id="contador">0</span></button>
+      <button id="abrirMenu" class="btn secundario" aria-label="Abrir menu">☰</button>
+    </div>
   </header>
 
   <dialog id="menu" class="gaveta">
     <div class="linha"><h2>Menu</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     <nav id="navMenu"></nav>
-    <div class="acoes">
-      <button type="button" class="btn secundario" data-secao="historia">Nossa história</button>
-      <button type="button" class="btn secundario" data-secao="fluxo">Como funciona</button>
-    </div>
     <button type="button" class="btn secundario" id="meusTickets" hidden>Meus atendimentos</button>
     <button type="button" class="btn secundario" id="sistemaMenu" data-sistema hidden></button>
     <button id="abrirConta" class="btn">Entrar / Criar conta</button>
@@ -41,7 +41,10 @@
       </div>
     </div>
 
-    <nav id="filtros" class="abas" aria-label="Filtrar por nível"></nav>
+    <div class="barra-catalogo">
+      <input id="busca" type="search" placeholder="Buscar serviços" aria-label="Buscar serviços">
+      <nav id="filtros" class="abas" aria-label="Filtrar por nível"></nav>
+    </div>
     <div id="fileiras"></div>
 
     <section class="sobre surge" id="sec-historia">
@@ -303,6 +306,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=19"></script>
+  <script src="script.js?v=20"></script>
 </body>
 </html>
