@@ -13,7 +13,7 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-console.info("Cosmic Store: versão 20 (barra única + busca fora do topo + menu unificado)");
+console.info("Cosmic Store: versão 22 (página inicial + catálogo separados + menu atualizado)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -133,6 +133,42 @@ document.querySelectorAll("[data-midia]").forEach((slot) => {
   const caminho = MIDIA[slot.dataset.midia];
   if (caminho) slot.innerHTML = `<img src="${caminho}" alt="Mascote astronauta da Cosmic Store" loading="lazy">`;
 });
+
+// ===== NAVEGAÇÃO ENTRE PÁGINA INICIAL E CATÁLOGO =====
+let modoVisao = "inicio";
+
+function aplicarVisaoLoja() {
+  const noCatalogo = modoVisao === "catalogo";
+  if ($("#inicioVitrine")) $("#inicioVitrine").hidden = noCatalogo;
+  if ($("#catalogoVisao")) $("#catalogoVisao").hidden = !noCatalogo;
+}
+
+function abrirCatalogo(nivel = "Todos") {
+  $("#menu")?.close();
+  irParaLoja();
+  modoVisao = "catalogo";
+  filtro = CATEGORIAS.includes(nivel) || nivel === "Todos" ? nivel : "Todos";
+  if ($("#busca")) $("#busca").value = "";
+  aplicarVisaoLoja();
+  desenharFileiras("");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function voltarInicio(ancoraId = null) {
+  $("#menu")?.close();
+  irParaLoja();
+  modoVisao = "inicio";
+  aplicarVisaoLoja();
+  observar();
+  requestAnimationFrame(() => {
+    if (ancoraId) {
+      const alvo = document.getElementById(ancoraId);
+      alvo?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+}
 
 // ===== CATÁLOGO (TRILHAS NETFLIX + FILTRO) =====
 let filtro = "Todos";
@@ -519,6 +555,7 @@ async function mostrarPagina() {
   if (u) tela = rota === "#tickets" ? "paginaMeus" : rota.startsWith("#ticket-") ? "paginaChat" :
     rota === "#sistema" && SISTEMAS[cargo] ? "paginaSistema" : "paginaConta";
   $("main").hidden = Boolean(tela);
+  if (!tela) aplicarVisaoLoja();
   ["paginaConta", "paginaSistema", "paginaMeus", "paginaChat"].forEach((id) => ($(`#${id}`).hidden = id !== tela));
   document.body.classList.toggle("fora", Boolean(tela));
   chatAtual = tela === "paginaChat" ? rota.slice("#ticket-".length) : null;
@@ -600,20 +637,24 @@ db?.auth.onAuthStateChange((evento) => setTimeout(() => {
 
 // ===== MENU =====
 $("#navMenu").innerHTML = [
+  `<button type="button" data-secao="inicio">Início</button>`,
+  `<button type="button" data-ir-catalogo="Todos">Catálogo de serviços</button>`,
   ...CATEGORIAS.map((c, n) => `<button type="button" data-secao="${n}">${c}</button>`),
   `<button type="button" data-secao="historia">Nossa história</button>`,
+  `<button type="button" data-secao="portfolio">Portfólio</button>`,
   `<button type="button" data-secao="fluxo">Como funciona</button>`
 ].join("");
 
 function irParaSecao(n) {
   $("#menu").close();
-  irParaLoja();
-  $("#busca").value = "";
-  filtro = "Todos";
-  desenharFileiras();
+  if (n === "inicio") return voltarInicio("inicio");
+  if (n === "historia") return voltarInicio("sec-historia");
+  if (n === "portfolio") return voltarInicio("portfolio");
+  if (n === "fluxo") return voltarInicio("sec-fluxo");
+  const categoriaEscolhida = CATEGORIAS[Number(n)] || "Todos";
+  abrirCatalogo(categoriaEscolhida);
   requestAnimationFrame(() => {
-    const alvo = n === "historia" ? $("#sec-historia") : n === "fluxo" ? $("#sec-fluxo") : document.getElementById(`sec-${n}`);
-    alvo?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById(`sec-${n}`)?.scrollIntoView({ behavior: "smooth" });
   });
 }
 
@@ -632,6 +673,11 @@ document.addEventListener("click", (e) => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
     return;
   }
+  const irCat = e.target.closest("[data-ir-catalogo]");
+  if (irCat) {
+    abrirCatalogo(irCat.dataset.irCatalogo || "Todos");
+    return;
+  }
   const b = e.target.closest("button");
   if (!b) return;
   const { add, menos, remover, ver, rolar, secao } = b.dataset;
@@ -646,6 +692,11 @@ document.addEventListener("click", (e) => {
   }
   if ("fechar" in b.dataset) b.closest("dialog").close();
 });
+$("#marcaTopo")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  voltarInicio("inicio");
+});
+$("#voltarInicioVitrine")?.addEventListener("click", () => voltarInicio("inicio"));
 $("#abrirCarrinho").onclick = () => $("#carrinho").showModal();
 $("#finalizar").onclick = finalizar;
 $("#abrirMenu").onclick = () => $("#menu").showModal();
@@ -660,11 +711,18 @@ $("#abrirConta").onclick = async () => {
   definirModo(false);
   $("#conta").showModal();
 };
-$("#busca").oninput = (e) => { irParaLoja(); desenharFileiras(e.target.value); };
+$("#busca").oninput = (e) => {
+  irParaLoja();
+  modoVisao = "catalogo";
+  aplicarVisaoLoja();
+  desenharFileiras(e.target.value);
+};
 
+aplicarVisaoLoja();
 desenharHero();
 desenharFileiras();
 desenharCarrinho();
+observar();
 atualizarBotaoConta();
 
 // ===== CARGOS =====
