@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <header class="topo">
@@ -39,7 +39,7 @@
           <div class="surge">
             <span class="etiqueta-cosmo">✦ Desenvolvimento web &amp; sistemas</span>
             <h1>Seu projeto merece um <span class="texto-gradiente">site extraordinário.</span></h1>
-            <p class="lead-inicial">Criamos websites modernos, catálogos, cardápios digitais e sistemas sob medida para transformar suas ideias em soluções reais.</p>
+            <p class="lead-inicial">Criamos websites modernos, catálogos, cardápios digitais e sistemas sob medida para transformar suas ideias em experiências digitais que vendem e conectam.</p>
             <div class="acoes">
               <button type="button" class="btn" data-ir-catalogo="Todos">Catálogo de serviços</button>
               <a class="btn secundario" href="#portfolio">Ver portfólio ↗</a>
@@ -52,7 +52,7 @@
               <div class="janela-corpo">
                 <div class="janela-topo"><b>SEU PROJETO</b><span>COSMIC STORE</span></div>
                 <h3>Ideias que ganham<br><span class="texto-gradiente">vida na web.</span></h3>
-                <p>Estrutura pensada para sua marca e seus clientes.</p>
+                <p>Design pensado para sua marca, seus produtos e seus clientes.</p>
                 <div class="janela-barra"></div>
                 <div class="janela-barra curta"></div>
                 <div class="janela-cartoes"><div></div><div></div><div></div></div>
@@ -76,37 +76,37 @@
           <p>Escolha o estilo que combina com o seu momento e abra o catálogo para montar seu orçamento.</p>
         </div>
         <div class="grade-solucoes">
-          <article class="card-vitrine">
+          <article class="card-vitrine surge">
             <div class="icone-vitrine">↗</div>
             <h3>Landing pages</h3>
             <p>Páginas focadas em apresentar uma oferta, serviço ou campanha com clareza.</p>
-            <button type="button" class="link-acao" data-ir-catalogo="Médios / Sites">Ver no catálogo →</button>
+            <button type="button" class="link-acao" data-ir-catalogo="Todos">Ver no catálogo →</button>
           </article>
-          <article class="card-vitrine">
+          <article class="card-vitrine surge">
             <div class="icone-vitrine">▤</div>
             <h3>Sites institucionais</h3>
             <p>Apresente sua empresa, história, serviços e canais de contato com credibilidade.</p>
             <button type="button" class="link-acao" data-ir-catalogo="Médios / Sites">Ver no catálogo →</button>
           </article>
-          <article class="card-vitrine">
+          <article class="card-vitrine surge">
             <div class="icone-vitrine">✧</div>
             <h3>Portfólios</h3>
             <p>Mostre seus trabalhos e projetos em uma vitrine organizada e visual.</p>
             <a class="link-acao" href="#portfolio">Ver portfólio →</a>
           </article>
-          <article class="card-vitrine">
+          <article class="card-vitrine surge">
             <div class="icone-vitrine">▦</div>
             <h3>Catálogos digitais</h3>
             <p>Organize serviços ou produtos em páginas fáceis de navegar e filtrar.</p>
             <button type="button" class="link-acao" data-ir-catalogo="Básicos">Ver no catálogo →</button>
           </article>
-          <article class="card-vitrine">
+          <article class="card-vitrine surge">
             <div class="icone-vitrine">☷</div>
             <h3>Cardápios digitais</h3>
             <p>Apresente itens e pedidos de forma prática para o seu atendimento.</p>
             <button type="button" class="link-acao" data-ir-catalogo="Básicos">Ver no catálogo →</button>
           </article>
-          <article class="card-vitrine">
+          <article class="card-vitrine surge">
             <div class="icone-vitrine">✦</div>
             <h3>Projetos sob medida</h3>
             <p>Sistemas, fluxos de atendimento e ferramentas adaptadas à sua operação.</p>
@@ -136,7 +136,7 @@
           <p>Modelos conceituais para você visualizar possibilidades de layout antes de pedir seu orçamento.</p>
         </div>
         <div class="grade-solucoes">
-          <article class="card-vitrine demo-card">
+          <article class="card-vitrine demo-card surge">
             <div class="demo-topo">
               <div class="mini-site"><b>PORTFÓLIO • CRIATIVO</b><div></div><div></div></div>
             </div>
@@ -144,11 +144,11 @@
               <span class="tag-demo">Portfólio</span>
               <h3>Vitrine Criativa</h3>
               <p>Apresentação visual para projetos, trabalhos autorais e serviços.</p>
-              <button type="button" class="link-acao" data-ir-catalogo="Médios / Sites">Quero um projeto assim →</button>
+              <button type="button" class="link-acao" data-ir-catalogo="Todos">Quero um projeto assim →</button>
             </div>
           </article>
 
-          <article class="card-vitrine demo-card">
+          <article class="card-vitrine demo-card surge">
             <div class="demo-topo">
               <div class="mini-site"><b>INSTITUCIONAL • MARCA</b><div></div><div></div></div>
             </div>
@@ -160,7 +160,7 @@
             </div>
           </article>
 
-          <article class="card-vitrine demo-card">
+          <article class="card-vitrine demo-card surge">
             <div class="demo-topo">
               <div class="mini-site"><b>CATÁLOGO • SERVIÇOS</b><div></div><div></div></div>
             </div>
@@ -198,12 +198,14 @@
     </section>
 
     <section id="catalogoVisao" class="catalogo-visao" hidden>
-      <div class="barra-catalogo">
-        <button type="button" class="btn secundario" id="voltarInicioVitrine">‹ Início</button>
+      <div class="topo-catalogo">
+        <button type="button" class="btn secundario" id="voltarInicioVitrine">‹ Voltar para o início</button>
+      </div>
+      <section id="hero" class="hero"></section>
+      <div id="barraCatalogo" class="barra-catalogo">
         <input id="busca" type="search" placeholder="Buscar serviços" aria-label="Buscar serviços">
         <nav id="filtros" class="abas" aria-label="Filtrar por nível"></nav>
       </div>
-      <section id="hero" class="hero"></section>
       <div id="fileiras"></div>
       <p id="vazio" class="vazio" hidden>Nenhum serviço encontrado. Tente buscar outro nome.</p>
     </section>
@@ -211,7 +213,6 @@
     <p class="rodape">Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega.</p>
   </main>
 
-  <!-- Demais seções e modais mantidos exatamente iguais -->
   <section id="paginaConta" class="pagina" hidden>
     <button type="button" class="btn secundario" id="voltarLoja" data-loja>‹ Voltar para a loja</button>
     <h1>Configurações da conta</h1>
@@ -361,7 +362,7 @@
       <p id="confirmarTexto"></p>
       <div class="acoes">
         <button class="btn" value="sim">Sim</button>
-        <button class="btn secundario" value="nao">Cancelar</button>
+        <button type="button" class="btn secundario" value="nao">Cancelar</button>
       </div>
     </form>
   </dialog>
@@ -436,6 +437,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=21"></script>
+  <script src="script.js?v=23"></script>
 </body>
 </html>
