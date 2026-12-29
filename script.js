@@ -13,7 +13,7 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-console.info("Cosmic Store: versão 19 (img/logo.jpg + cabeçalho refinado)");
+console.info("Cosmic Store: versão 20 (barra única + busca fora do topo + menu unificado)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -599,7 +599,11 @@ db?.auth.onAuthStateChange((evento) => setTimeout(() => {
 }, 0));
 
 // ===== MENU =====
-$("#navMenu").innerHTML = CATEGORIAS.map((c, n) => `<button type="button" data-secao="${n}">${c}</button>`).join("");
+$("#navMenu").innerHTML = [
+  ...CATEGORIAS.map((c, n) => `<button type="button" data-secao="${n}">${c}</button>`),
+  `<button type="button" data-secao="historia">Nossa história</button>`,
+  `<button type="button" data-secao="fluxo">Como funciona</button>`
+].join("");
 
 function irParaSecao(n) {
   $("#menu").close();
