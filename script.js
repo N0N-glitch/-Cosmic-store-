@@ -15,7 +15,7 @@ const db = window.supabase
   : null;
 
 // ===== SERVIÇOS: edite aqui (textos do levantamento do portfólio) =====
-console.info("Cosmic Store: versão 12 (tema cósmico)");
+console.info("Cosmic Store: versão 13 (hierarquia)");
 // preco: null = sob consulta. A imagem de cada item é img/catalogo/<slug>.webp
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -449,6 +449,7 @@ function mostrarAcesso(cargo) {
 }
 
 let pedidoPagina = 0;
+let souNox = false;
 const rotaPrivada = (r) => ["#conta", "#sistema", "#tickets"].includes(r) || r.startsWith("#ticket-");
 async function mostrarPagina() {
   const pedido = ++pedidoPagina;
@@ -464,6 +465,8 @@ async function mostrarPagina() {
   ["paginaConta", "paginaSistema", "paginaMeus", "paginaChat"].forEach((id) => ($(`#${id}`).hidden = id !== tela));
   document.body.classList.toggle("fora", Boolean(tela));
   chatAtual = tela === "paginaChat" ? rota.slice("#ticket-".length) : null;
+  souNox = cargo === "super_admin" && (await db.rpc("sou_nox")).data === true;
+  if (pedido !== pedidoPagina) return;
   if (u) mostrarAcesso(cargo);
   chatCargo = cargo;
   if (tela === "paginaSistema") abrirSistema(cargo);
@@ -480,7 +483,9 @@ async function mostrarPagina() {
     $("#pNome").textContent = u.nome;
     $("#pUsuario").textContent = u.nome_usuario ? `@${u.nome_usuario}` : "-";
     $("#pEmail").textContent = u.email;
-    $("#pCargo").textContent = CARGOS[cargo]?.nome || "-";
+    const semCargo = !CARGOS[cargo] || cargo === "cliente";
+    $("#pCargo").textContent = souNox ? "Nox" : CARGOS[cargo]?.nome || "";
+    $("#pCargo").hidden = $("#pCargo").previousElementSibling.hidden = semCargo;
     passoExclusao(0);
   }
   if (tela) window.scrollTo(0, 0);
@@ -603,7 +608,12 @@ atualizarBotaoConta();
 // ===== CARGOS (quem decide é o banco; a tela só mostra) =====
 const CARGOS = {
   cliente: { nome: "Cliente" },
-  super_admin: { nome: "Super Admin" },
+  super_admin: {
+    nome: "Super Admin", opcoes: {},
+    regra: "Para aceitar: 10+ caracteres. Depois será obrigatória uma senha nova de 30+.",
+    pode: "Administrar cargos de Admin e Vendedor, contas e atendimentos, dentro dos limites definidos pela Nox.",
+    obrigacoes: "Proteger a conta com senha exclusiva de 30+ caracteres e agir sempre com registro e motivo."
+  },
   vendedor: {
     nome: "Vendedor", regra: "A senha precisa de 10+ caracteres, com maiúscula, minúscula e número.",
     opcoes: { tickets: "Atender tickets", bots: "Usar bots (futuro)" },
@@ -655,7 +665,11 @@ function abrirSistema(cargo) {
   const abrirAba = (id) => {
     document.querySelectorAll("[data-painel]").forEach((p) => (p.hidden = p.dataset.painel !== id));
     $("#abas").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.aba === id));
-    if (id === "avisos") { listarAvisos(); listarConvites(); }
+    if (id === "avisos") {
+      listarAvisos(); listarConvites();
+      $("#blocoAlertas").hidden = !souNox;
+      if (souNox) listarAlertas();
+    }
     if (id === "equipe") listarEquipe();
     if (id === "fila") listarFila();
     if (id === "historico") listarHistorico();
@@ -669,6 +683,9 @@ function abrirSistema(cargo) {
   }));
   abrirAba(abas[abaAtual] ? abaAtual : Object.keys(abas)[0]);
   if (cargo === "super_admin") {
+    const select = formPromo.elements.cargo;
+    select.querySelector('[value="super_admin"]')?.remove();
+    if (souNox) select.add(new Option("Super Admin", "super_admin"));
     formPromo.reset();
     formPromo.elements.alvo.value = "";
     formPromo.querySelector(".erro").textContent = "";
@@ -819,6 +836,7 @@ async function aceitar() {
     alert(`Pronto! Seu cargo agora é ${CARGOS[convite.cargo].nome}.`);
     atualizarBotaoConta();
     mostrarPagina();
+    verificarSenhaForte();
     return;
   }
   if (r.erro === "senha_fraca") {
@@ -1031,4 +1049,48 @@ $("#conta").addEventListener("close", async () => {
 });
 $("#abrirCarrinho").addEventListener("click", async () => {
   $("#avisoLogin").hidden = Boolean(await getUsuarioAtual());
+});
+
+// ===== ALERTAS (Nox) E SENHA DE 30+ (Super Admin) =====
+async function listarAlertas() {
+  const { data } = await db.from("alertas_seguranca").select("mensagem, criado_em").order("id", { ascending: false }).limit(20);
+  $("#listaAlertas").replaceChildren(...(data?.length ? data.map((a) =>
+    linha(`${new Date(a.criado_em).toLocaleString("pt-BR")} · ${a.mensagem}`)) : [linha("Nenhum alerta.")]));
+}
+
+async function verificarSenhaForte() {
+  const { data: sessao } = await db.auth.getSession();
+  if (!sessao.session) return;
+  const { data } = await db.rpc("precisa_trocar_senha");
+  if (data !== true || $("#senhaForte").open) return;
+  $("#formForte").elements.usuario.value = sessao.session.user.email;
+  $("#senhaForte").showModal();
+}
+
+$("#formForte").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const aviso = e.target.querySelector(".erro");
+  const nova = f.nova.value;
+  aviso.textContent = "";
+  if (nova) {
+    if (nova.length < 30 || !/[a-z]/.test(nova) || !/[A-Z]/.test(nova) || !/[0-9]/.test(nova) || !/[^A-Za-z0-9]/.test(nova))
+      return (aviso.textContent = "Use 30+ caracteres com maiúscula, minúscula, número e símbolo.");
+    if (nova !== f.repete.value) return (aviso.textContent = "As senhas novas não são iguais.");
+    const login = await db.auth.signInWithPassword({ email: f.usuario.value, password: f.atual.value });
+    if (login.error) return (aviso.textContent = traduzirErro(login.error));
+    const troca = await db.auth.updateUser({ password: nova, current_password: f.atual.value });
+    if (troca.error) return (aviso.textContent = troca.error.message);
+  }
+  // sem senha nova preenchida: confirma uma troca que já tenha sido feita
+  const { data, error } = await db.rpc("confirmar_senha_forte", { senha: nova || f.atual.value });
+  if (error || !data) return (aviso.textContent = error?.message || "Ainda não foi possível liberar. Confira a senha.");
+  e.target.reset();
+  $("#senhaForte").close();
+  await atualizarBotaoConta();
+  mostrarPagina();
+};
+
+db?.auth.onAuthStateChange((evento) => {
+  if (evento === "SIGNED_IN" || evento === "INITIAL_SESSION") setTimeout(verificarSenhaForte, 0);
 });
