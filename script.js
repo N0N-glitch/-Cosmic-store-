@@ -1,7 +1,6 @@
 const SUPABASE_URL = "https://mymtkjwctgmyeqimgpcp.supabase.co";
-const SUPABASE_KEY = "sb_publishable_JFHVHHedFmETcOrSpZowqA_JTx4KvGT"; // chave pública: a proteção vem do RLS
-// se a biblioteca não carregar (sem internet), a vitrine continua funcionando
-// mostra no console a mensagem exata de qualquer erro do Supabase
+const SUPABASE_KEY = "sb_publishable_JFHVHHedFmETcOrSpZowqA_JTx4KvGT";
+
 async function buscarComLog(url, opcoes) {
   const resposta = await fetch(url, opcoes);
   if (!resposta.ok) {
@@ -14,14 +13,14 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-// ===== SERVIÇOS: edite aqui (textos do levantamento do portfólio) =====
-console.info("Cosmic Store: versão 14 (vitrine fluida)");
-// preco: null = sob consulta. A imagem de cada item é img/catalogo/<slug>.webp
+console.info("Cosmic Store: versão 15 (estética cósmica + trilhas Netflix)");
+
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
 const B = "Básicos", M = "Médios / Sites", A = "Avançados / Sistemas";
 const item = (id, slug, nome, categoria, preco, paraQuem, proposta, como, entrega, aumenta, destaque = false) =>
   ({ id, slug, nome, categoria, preco, paraQuem, proposta, como, entrega, aumenta, destaque, prazo: categoria === B ? RAPIDO : COMBINAR });
+
 const produtos = [
   item(1, "links-bio", "Página de links para a bio", B, 50, "Autônomos e criadores.", "Todos os seus links em uma só página.", "A pessoa toca no link do seu perfil e escolhe para onde ir.", "Página com seus botões, foto e cores.", "Visual exclusivo, animações e muitas seções."),
   item(2, "cartao-digital", "Cartão digital / QR Code", B, 60, "Profissionais e vendedores.", "Seus contatos abertos ao escanear um código.", "O cliente escaneia o código e vê seus contatos.", "Cartão online e o QR Code para imprimir.", "Vários profissionais, galeria de fotos ou arte especial."),
@@ -38,18 +37,37 @@ const produtos = [
 
 const CATEGORIAS = [B, M, A];
 const HERO_ID = 3;
-const WHATSAPP = ""; // ex.: "5569999999999" para mostrar o botão de atendimento
 const CHAVE = "cosmic_orcamento_v1";
-// acrescente o slug aqui DEPOIS de subir a imagem (evita erro 404)
 const IMAGENS_PRONTAS = [];
 
 const $ = (s) => document.querySelector(s);
 const dinheiro = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const porId = (id) => produtos.find((p) => p.id === Number(id));
 const valor = (p) => (p.preco === null ? "Sob consulta" : p.id === 1 ? dinheiro(p.preco) : `A partir de ${dinheiro(p.preco)}`);
-const arte = (p) => `<div class="capa">${IMAGENS_PRONTAS.includes(p.slug) ? `<img src="img/catalogo/${p.slug}.webp" alt="Exemplo de ${p.nome}" loading="lazy">` : "Imagem em breve"}</div>`;
+
+function placeholderCapa(titulo, subtitulo) {
+  return `
+    <div class="placeholder-cosmo" aria-hidden="true">
+      <span class="orbita">✦</span>
+      <strong>${titulo}</strong>
+      <small>${subtitulo}</small>
+    </div>`;
+}
+
+const arte = (p) => `
+  <div class="capa">
+    ${IMAGENS_PRONTAS.includes(p.slug)
+      ? `<img src="img/catalogo/${p.slug}.webp" alt="Exemplo de ${p.nome}" loading="lazy">`
+      : placeholderCapa(p.categoria.split(" / ")[0], "Imagem em breve")}
+  </div>`;
+
 document.addEventListener("error", (e) => {
-  if (e.target.tagName === "IMG" && e.target.closest(".capa")) e.target.replaceWith("Imagem em breve");
+  if (e.target.tagName === "IMG" && e.target.closest(".capa")) {
+    e.target.replaceWith(Object.assign(document.createElement("div"), {
+      className: "placeholder-cosmo",
+      innerHTML: '<span class="orbita">✦</span><strong>Imagem em breve</strong><small>Visual cósmico</small>'
+    }));
+  }
 }, true);
 
 // ===== LISTA DE ORÇAMENTO =====
@@ -93,31 +111,31 @@ function desenharCarrinho() {
   $("#finalizar").disabled = !itens.length;
 }
 
-// ===== APARECER AO ROLAR (sem suporte ou com "reduzir movimento", tudo já aparece) =====
+// ===== APARECER AO ROLAR =====
 const observador = "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ? new IntersectionObserver((itens) => itens.forEach((i) => {
       if (i.isIntersecting) { i.target.classList.add("visivel"); observador.unobserve(i.target); }
-    }), { threshold: 0.08 })
+    }), { threshold: 0.06 })
   : null;
 function observar() {
   if (!observador) return;
   document.querySelectorAll(".surge:not(.oculto)").forEach((e) => { e.classList.add("oculto"); observador.observe(e); });
 }
 
-// ===== MASCOTE: coloque o caminho quando o arquivo estiver no repositório =====
-// ex.: "img/mascote/astronauta-historia.gif"
+// ===== MASCOTE =====
 const MIDIA = { historia: "", fluxo: "" };
 document.querySelectorAll("[data-midia]").forEach((slot) => {
   const caminho = MIDIA[slot.dataset.midia];
   if (caminho) slot.innerHTML = `<img src="${caminho}" alt="Mascote astronauta da Cosmic Store" loading="lazy">`;
 });
 
-// ===== CATÁLOGO =====
+// ===== CATÁLOGO (TRILHAS NETFLIX + FILTRO) =====
 let filtro = "Todos";
 function desenharHero() {
   const p = porId(HERO_ID);
   $("#hero").innerHTML = `
     <div class="hero-texto">
+      <span class="etiqueta-cosmo">✦ Destaque da Cosmic Store</span>
       <h1>${p.nome}</h1>
       <p>${p.proposta}</p>
       <p class="preco">${valor(p)}</p>
@@ -128,6 +146,7 @@ function desenharHero() {
     </div>
     <div class="hero-arte">${arte(p)}</div>`;
 }
+
 function desenharFileiras(termo = $("#busca").value) {
   const limpar = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const busca = limpar(termo.trim());
@@ -137,11 +156,21 @@ function desenharFileiras(termo = $("#busca").value) {
       limpar(`${p.nome} ${p.paraQuem} ${p.proposta}`).includes(busca));
     if (!lista.length) return "";
     return `
-      <section class="categoria" id="sec-${n}">
+      <section class="fileira" id="sec-${n}">
         <h2 class="surge">${cat}</h2>
-        <div class="vitrine">${lista.map((p) => `
-          <button class="card surge" data-ver="${p.id}">${arte(p)}<h3>${p.nome}</h3>
-            <p>${p.proposta}</p><span class="preco">${valor(p)}</span><span class="abrir">Ver detalhes ›</span></button>`).join("")}
+        <div class="trilho-wrap">
+          <button type="button" class="seta esq" data-rolar="-1" aria-label="Rolar ${cat} para a esquerda">‹</button>
+          <div class="trilho">
+            ${lista.map((p) => `
+              <button type="button" class="card surge" data-ver="${p.id}">
+                ${arte(p)}
+                <h3>${p.nome}</h3>
+                <p>${p.proposta}</p>
+                <span class="preco">${valor(p)}</span>
+                <span class="abrir">Ver detalhes ›</span>
+              </button>`).join("")}
+          </div>
+          <button type="button" class="seta dir" data-rolar="1" aria-label="Rolar ${cat} para a direita">›</button>
         </div>
       </section>`;
   }).join("");
@@ -149,25 +178,33 @@ function desenharFileiras(termo = $("#busca").value) {
   $("#vazio").hidden = html !== "";
   observar();
   $("#hero").hidden = busca !== "" || filtro !== "Todos";
-  $("#filtros").innerHTML = ["Todos", B, M, A].map((f) => `<button data-nivel="${f}" aria-pressed="${f === filtro}">${f}</button>`).join("");
+  $("#filtros").innerHTML = ["Todos", B, M, A].map((f) => `<button type="button" data-nivel="${f}" aria-pressed="${f === filtro}">${f}</button>`).join("");
 }
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-nivel]");
   if (!b) return;
   filtro = b.dataset.nivel;
   desenharFileiras();
 });
+
 function verDetalhes(id) {
   const p = porId(id);
-  const campos = [["Recomendado para", p.paraQuem], ["Proposta", p.proposta], ["Como funciona", p.como],
-    ["O que é entregue", p.entrega], ["O que aumenta o valor", p.aumenta], ["Prazo estimado", p.prazo]];
+  const campos = [
+    ["Recomendado para", p.paraQuem],
+    ["Proposta", p.proposta],
+    ["Como funciona", p.como],
+    ["O que é entregue", p.entrega],
+    ["O que aumenta o valor", p.aumenta],
+    ["Prazo estimado", p.prazo]
+  ];
   $("#detalhes").innerHTML = `
-    <div class="linha"><h2>${p.nome}</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
+    <div class="linha"><h2>${p.nome}</h2><button type="button" class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     ${arte(p)}
     <p class="preco">${valor(p)}</p>
     ${campos.map(([t, v]) => `<h3>${t}</h3><p class="info">${v}</p>`).join("")}
     <p class="aviso">${AVISO}</p>
-    <button class="btn" data-add="${p.id}" data-fechar>Adicionar ao carrinho</button>`;
+    <button type="button" class="btn" data-add="${p.id}" data-fechar>Adicionar ao carrinho</button>`;
   $("#detalhes").showModal();
 }
 
@@ -180,10 +217,10 @@ async function salvarPedidoSupabase(ticket, itens, total) {
   }]);
   if (error) throw error;
 }
+
 async function finalizar() {
   const itens = itensDoCarrinho();
   if (!itens.length) return;
-  // só quem está logado pede orçamento (o banco também exige)
   if (!(await getUsuarioAtual())) return exigirLogin();
   const texto = [...itens.map((i) => `${i.qtd}x ${i.nome}: ${valor(i)}`), `Total: ${resumoValores()}`].join("\n");
   $("#resumo").innerHTML = `
@@ -193,15 +230,15 @@ async function finalizar() {
     <p class="aviso">${AVISO} Nenhum pagamento foi feito.</p>
     <p class="erro" role="alert"></p>
     <div class="acoes">
-      <button class="btn" id="abrirTicket">Abrir ticket de atendimento</button>
-      <button class="btn secundario" data-fechar>Fechar</button>
+      <button type="button" class="btn" id="abrirTicket">Abrir ticket de atendimento</button>
+      <button type="button" class="btn secundario" data-fechar>Fechar</button>
     </div>`;
   $("#carrinho").close();
   $("#resumo").showModal();
   $("#abrirTicket").onclick = async (e) => {
     const botao = e.target;
     botao.disabled = true;
-    if (!(await getUsuarioAtual())) { // a sessão pode ter acabado
+    if (!(await getUsuarioAtual())) {
       $("#resumo").close();
       return exigirLogin();
     }
@@ -218,7 +255,6 @@ async function finalizar() {
       botao.disabled = false;
       return;
     }
-    // mantém o registro na tabela pedidos, sem travar o atendimento se falhar
     salvarPedidoSupabase(data.numero, itens, total).catch((erro) => console.error("Erro ao salvar pedido:", erro));
     carrinho = {};
     try { localStorage.removeItem(CHAVE); } catch {}
@@ -238,7 +274,7 @@ function exigirLogin() {
   mensagem("Para pedir o orçamento, entre ou crie sua conta.");
   $("#conta").showModal();
 }
-// depois de entrar (ou confirmar o e-mail em até 30 min), volta ao orçamento
+
 async function retomarOrcamento() {
   let quando = 0;
   try { quando = Number(localStorage.getItem(PENDENTE)); } catch {}
@@ -249,7 +285,7 @@ async function retomarOrcamento() {
   finalizar();
 }
 
-// ===== ATENDIMENTO DO VENDEDOR (nada aqui é salvo) =====
+// ===== ATENDIMENTO DO VENDEDOR =====
 const formAtend = $("#formAtend");
 formAtend.elements.servico.replaceChildren(...produtos.map((p) => new Option(`${p.categoria} · ${p.nome}`, p.id)));
 function montarMensagem() {
@@ -257,9 +293,13 @@ function montarMensagem() {
   const total = Number(formAtend.elements.total.value) || 0;
   const pix = formAtend.elements.pix.value.trim();
   $("#guiaServico").textContent = `${p.paraQuem} ${valor(p)}.`;
-  formAtend.elements.texto.value = [`Olá! Para o seu negócio, indico: ${p.nome}.`, p.proposta,
+  formAtend.elements.texto.value = [
+    `Olá! Para o seu negócio, indico: ${p.nome}.`,
+    p.proposta,
     total ? `Valor combinado: ${dinheiro(total)}. Entrada de ${dinheiro(total / 2)} e ${dinheiro(total / 2)} na entrega.` : `${valor(p)}. Pagamento 50% na entrada e 50% na entrega.`,
-    "Domínio e hospedagem são orçados à parte.", pix ? `Pix para a entrada: ${pix}` : ""].filter(Boolean).join("\n");
+    "Domínio e hospedagem são orçados à parte.",
+    pix ? `Pix para a entrada: ${pix}` : ""
+  ].filter(Boolean).join("\n");
 }
 formAtend.oninput = (e) => { if (e.target.name !== "texto") montarMensagem(); };
 formAtend.onsubmit = async (e) => {
@@ -269,11 +309,8 @@ formAtend.onsubmit = async (e) => {
 };
 montarMensagem();
 
-// ===== AUTENTICAÇÃO (Supabase Auth + tabela perfis) =====
-// O perfil é criado por um gatilho no banco (supabase_perfis.sql), sempre como cliente.
+// ===== AUTENTICAÇÃO =====
 const REGRA_USUARIO = /^[A-Za-z_]{3,}$/;
-
-// apaga as contas de teste antigas que ficavam no navegador
 try { ["minhaloja_usuarios", "minhaloja_sessao"].forEach((c) => localStorage.removeItem(c)); } catch {}
 
 function exigirBanco() {
@@ -301,7 +338,7 @@ async function registrarUsuario({ nome, nome_usuario, email, senha, contato_tipo
   });
   if (error) throw error;
   if (data.user && data.user.identities?.length === 0) throw new Error("Esse e-mail já tem conta. Use Entrar.");
-  return Boolean(data.session); // false = falta confirmar o e-mail
+  return Boolean(data.session);
 }
 
 async function fazerLogin(email, senha) {
@@ -326,7 +363,6 @@ async function getUsuarioAtual() {
   return { nome: info.nome || "Cliente", nome_usuario: info.nome_usuario || "", email: user.email };
 }
 
-// ===== TELAS DE CONTA =====
 function traduzirErro(erro) {
   const m = erro.message || "";
   if (/banned/i.test(m)) return "Esta conta está bloqueada.";
@@ -386,7 +422,7 @@ function mostrarErro(texto) {
   trilho.classList.add("tremer");
   setTimeout(() => {
     trilho.classList.remove("tremer");
-    comErro = true; // volta para o canto até a pessoa corrigir algo
+    comErro = true;
     ajustarBotao();
   }, 420);
 }
@@ -425,18 +461,17 @@ formAuth.onsubmit = async (e) => {
   }
 };
 formAuth.oninput = () => { comErro = false; mensagem(""); ajustarBotao(); };
-formAuth.onchange = ajustarBotao; // preenchimento automático
+formAuth.onchange = ajustarBotao;
 deslizante.onclick = () => {
   if (enviando) return;
   if (deslizante.classList.contains("centro")) formAuth.requestSubmit();
   else definirModo(!modoCadastro);
 };
-// tocar na barra, fora do botão, também troca de modo (mesmo com os campos preenchidos)
 $(".deslizante").onclick = (e) => {
   if (e.target === e.currentTarget) definirModo(!modoCadastro);
 };
 
-// ----- Página de configurações (endereço: #conta) -----
+// ----- Página de configurações -----
 function passoExclusao(passo) {
   $("#pedirExclusao").hidden = passo !== 0;
   $("#passoConfirmar").hidden = passo !== 1;
@@ -451,7 +486,6 @@ const SISTEMAS = {
   super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", fila: "Tickets", historico: "Tickets já atendidos", futuro: "Bots" } }
 };
 
-// o cargo sempre vem do banco; esconder botões é só visual, o RLS é que protege
 async function meuCargo() {
   if (!db) return null;
   const { data, error } = await db.rpc("meu_cargo");
@@ -474,7 +508,7 @@ async function mostrarPagina() {
   const rota = location.hash;
   const u = rotaPrivada(rota) ? await getUsuarioAtual() : null;
   const cargo = u ? await meuCargo() : null;
-  if (pedido !== pedidoPagina) return; // a pessoa já mudou de tela
+  if (pedido !== pedidoPagina) return;
 
   let tela = null;
   if (u) tela = rota === "#tickets" ? "paginaMeus" : rota.startsWith("#ticket-") ? "paginaChat" :
@@ -554,14 +588,13 @@ $("#passoSenha").onsubmit = async (e) => {
   botao.disabled = false;
 };
 
-// acompanha entrada e saída (setTimeout evita travar o Supabase)
 db?.auth.onAuthStateChange((evento) => setTimeout(() => {
   atualizarBotaoConta();
   if (evento === "SIGNED_OUT" || evento === "INITIAL_SESSION") mostrarPagina();
 }, 0));
 
 // ===== MENU =====
-$("#navMenu").innerHTML = CATEGORIAS.map((c, n) => `<button data-secao="${n}">${c}</button>`).join("");
+$("#navMenu").innerHTML = CATEGORIAS.map((c, n) => `<button type="button" data-secao="${n}">${c}</button>`).join("");
 
 function irParaSecao(n) {
   $("#menu").close();
@@ -569,10 +602,12 @@ function irParaSecao(n) {
   $("#busca").value = "";
   filtro = "Todos";
   desenharFileiras();
-  requestAnimationFrame(() => document.getElementById(`sec-${n}`)?.scrollIntoView({ behavior: "smooth" }));
+  requestAnimationFrame(() => {
+    const alvo = n === "historia" ? $("#sec-historia") : n === "fluxo" ? $("#sec-fluxo") : document.getElementById(`sec-${n}`);
+    alvo?.scrollIntoView({ behavior: "smooth" });
+  });
 }
 
-// Barra superior: esconde ao descer e reaparece ao subir um pouco
 let ultimoScrollY = window.scrollY;
 window.addEventListener("scroll", () => {
   const y = window.scrollY;
@@ -583,7 +618,6 @@ window.addEventListener("scroll", () => {
 
 // ===== EVENTOS =====
 document.addEventListener("click", (e) => {
-  // clique no fundo escuro fecha a janela
   if (e.target.tagName === "DIALOG") {
     const r = e.target.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
@@ -599,7 +633,7 @@ document.addEventListener("click", (e) => {
   if (ver) verDetalhes(ver);
   if (rolar) {
     const trilho = b.parentElement.querySelector(".trilho");
-    trilho.scrollBy({ left: rolar * trilho.clientWidth * 0.8, behavior: "smooth" });
+    trilho?.scrollBy({ left: Number(rolar) * trilho.clientWidth * 0.8, behavior: "smooth" });
   }
   if ("fechar" in b.dataset) b.closest("dialog").close();
 });
@@ -624,7 +658,7 @@ desenharFileiras();
 desenharCarrinho();
 atualizarBotaoConta();
 
-// ===== CARGOS (quem decide é o banco; a tela só mostra) =====
+// ===== CARGOS =====
 const CARGOS = {
   cliente: { nome: "Cliente" },
   super_admin: {
@@ -659,7 +693,6 @@ async function chamar(funcao, dados) {
   return data;
 }
 
-// ----- Super admin -----
 const formPromo = $("#formPromo");
 
 function preencherCargo() {
@@ -807,7 +840,7 @@ async function verificarConvite() {
   const info = CARGOS[data.cargo];
   formConvite.reset();
   formConvite.querySelectorAll("[data-senha]").forEach((i) => (i.type = "password"));
-  formConvite.elements.usuario.value = user.email; // o gerenciador de senhas salva na conta certa
+  formConvite.elements.usuario.value = user.email;
   $("#campoNova").hidden = $("#campoRepete").hidden = true;
   formConvite.querySelector(".erro").textContent = "";
   $("#convTitulo").textContent = `Convite para ${info.nome}`;
@@ -838,13 +871,11 @@ async function aceitar() {
       console.error(`updateUser falhou: ${troca.error.status} ${troca.error.code} - ${troca.error.message}`);
       throw new Error(`A senha não foi trocada: ${troca.error.message}`);
     }
-    // só segue para o cargo se a senha nova realmente entrar
     const prova = await db.auth.signInWithPassword({ email: data.user.email, password: f.nova.value });
     if (prova.error) {
       console.error(`Senha nova não entrou: ${prova.error.code} - ${prova.error.message}`);
       throw new Error("Não consegui confirmar a senha nova. O cargo não foi alterado.");
     }
-    // a senha já mudou: daqui em diante a atual é a nova
     senha = f.senha.value = f.nova.value;
     f.nova.value = f.repete.value = "";
     $("#campoNova").hidden = $("#campoRepete").hidden = true;
@@ -880,7 +911,6 @@ $("#recusar").onclick = () => responder(async () => {
   $("#convite").close();
 });
 
-// só ao abrir o site ou entrar na conta
 db?.auth.onAuthStateChange((evento) => {
   if (evento === "INITIAL_SESSION" || evento === "SIGNED_IN") setTimeout(verificarConvite, 0);
 });
@@ -888,7 +918,6 @@ db?.auth.onAuthStateChange((evento) => {
 $("#verSenhas").onchange = (e) =>
   formConvite.querySelectorAll("[data-senha]").forEach((i) => (i.type = e.target.checked ? "text" : "password"));
 
-// ----- Redefinição de senha pelo link enviado pelo Supabase -----
 db?.auth.onAuthStateChange((evento) => {
   if (evento === "PASSWORD_RECOVERY") setTimeout(() => $("#recuperar").showModal(), 0);
 });
@@ -907,7 +936,7 @@ $("#formRecuperar").onsubmit = async (e) => {
   alert("Senha redefinida.");
 };
 
-// ===== TICKETS E CHAT (as regras ficam no banco: supabase_tickets.sql) =====
+// ===== TICKETS E CHAT =====
 let chatAtual = null, chatCargo = null, chatAssinatura = "", ticketAberto = null;
 const STATUS = { esperando: "Esperando atendimento", em_atendimento: "Em atendimento", encerrado: "Encerrado" };
 const el = (tag, classe, texto) => Object.assign(document.createElement(tag), { className: classe || "", textContent: texto || "" });
@@ -926,12 +955,15 @@ function perguntar(texto) {
 }
 function resumoTicket(t) {
   const total = Number(t.valor_total);
-  return [`Assunto: ${t.assunto}`, ...(t.itens || []).map((i) => `${i.qtd}x ${i.nome}`),
+  return [
+    `Assunto: ${t.assunto}`,
+    ...(t.itens || []).map((i) => `${i.qtd}x ${i.nome}`),
     total ? `Total estimado: a partir de ${dinheiro(total)} (entrada ${dinheiro(total / 2)} e entrega ${dinheiro(total / 2)})` : "Valor sob consulta",
     total && t.sob_consulta ? "Há também itens sob consulta." : "",
     `Mensagem inicial: ${t.mensagem_inicial || "nenhuma"}`,
     `Aberto em ${new Date(t.created_at).toLocaleString("pt-BR")}`,
-    t.vendedor_nome ? `Atendente: @${t.vendedor_nome}` : ""].filter(Boolean).join("\n");
+    t.vendedor_nome ? `Atendente: @${t.vendedor_nome}` : ""
+  ].filter(Boolean).join("\n");
 }
 const abrirChat = (id) => { location.hash = `ticket-${id}`; };
 
@@ -954,7 +986,6 @@ function cartaoTicket(t, eu) {
     corpo.append(b);
   };
   if (t.status === "esperando") {
-    // mensagens enviadas enquanto espera
     const extras = el("p", "info");
     corpo.append(extras);
     d.ontoggle = async () => {
@@ -983,7 +1014,6 @@ async function listarTickets(alvo, consulta, vazio) {
   $(alvo).replaceChildren(...(data?.length ? data.map((t) => cartaoTicket(t, eu))
     : [linha(error ? "Não foi possível carregar." : vazio)]));
 }
-// esperando primeiro, do mais antigo para o mais novo
 const listarFila = () => listarTickets("#filaTickets", db.from("tickets").select("*").neq("status", "encerrado")
   .order("status", { ascending: false }).order("created_at"), "Nenhum ticket na fila.");
 const listarHistorico = () => listarTickets("#historicoTickets", db.from("tickets").select("*")
@@ -1054,7 +1084,6 @@ $("#chatEncerrar").onclick = async () => {
 $("#chatVoltar").onclick = () => history.back();
 $("#meusTickets").onclick = () => { $("#menu").close(); location.hash = "tickets"; };
 
-// atualização simples a cada 4 s, só com a tela visível
 let voltas = 0;
 if (db) setInterval(() => {
   if (document.hidden) return;
@@ -1065,7 +1094,6 @@ if (db) setInterval(() => {
 db?.auth.onAuthStateChange((evento) => {
   if (evento === "SIGNED_IN" || evento === "INITIAL_SESSION") setTimeout(retomarOrcamento, 0);
 });
-// fechou o login sem entrar: desiste do retorno (menos quando falta confirmar o e-mail)
 $("#conta").addEventListener("close", async () => {
   if (!$("#authMsg").classList.contains("ok") && !(await getUsuarioAtual())) {
     try { localStorage.removeItem(PENDENTE); } catch {}
@@ -1106,7 +1134,6 @@ $("#formForte").onsubmit = async (e) => {
     const troca = await db.auth.updateUser({ password: nova, current_password: f.atual.value });
     if (troca.error) return (aviso.textContent = troca.error.message);
   }
-  // sem senha nova preenchida: confirma uma troca que já tenha sido feita
   const { data, error } = await db.rpc("confirmar_senha_forte", { senha: nova || f.atual.value });
   if (error || !data) return (aviso.textContent = error?.message || "Ainda não foi possível liberar. Confira a senha.");
   e.target.reset();
@@ -1120,7 +1147,6 @@ db?.auth.onAuthStateChange((evento) => {
 });
 
 // ===== FORMA DE CONTATO =====
-// FUTURO: permitir alterar o nome da conta uma única vez (trava no banco, não aqui)
 async function carregarContato() {
   const f = $("#formContato");
   f.reset();
