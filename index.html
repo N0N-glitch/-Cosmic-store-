@@ -90,6 +90,7 @@
     </div>
 
     <div data-painel="avisos" class="painel">
+      <div class="bloco" id="blocoAlertas" hidden><h2>Alertas de segurança</h2><div id="listaAlertas" class="lista"></div></div>
       <div class="bloco"><h2>Recusas</h2><div id="avisos" class="lista"></div></div>
       <div class="bloco"><h2>Convites enviados</h2><div id="listaConvites" class="lista"></div></div>
     </div>
@@ -139,6 +140,19 @@
     </form>
     <button type="button" class="btn secundario" id="chatEncerrar">Encerrar atendimento</button>
   </section>
+
+  <dialog id="senhaForte" class="modal">
+    <form id="formForte" class="campos" novalidate>
+      <h2>Senha de Super Admin</h2>
+      <p class="info">Os painéis ficam bloqueados até você criar uma senha nova com 30+ caracteres, maiúscula, minúscula, número e símbolo.</p>
+      <input type="email" name="usuario" autocomplete="username" readonly hidden>
+      <label>Senha atual<input name="atual" type="password" autocomplete="current-password"></label>
+      <label>Nova senha<input name="nova" type="password" maxlength="72" autocomplete="new-password"></label>
+      <label>Repita a nova senha<input name="repete" type="password" maxlength="72" autocomplete="new-password"></label>
+      <p class="erro" role="alert"></p>
+      <div class="acoes"><button class="btn">Salvar e liberar</button><button type="button" class="btn secundario" data-fechar>Depois</button></div>
+    </form>
+  </dialog>
 
   <dialog id="confirmar" class="modal">
     <form method="dialog" class="campos">
@@ -205,6 +219,6 @@
   <!-- FUTURO: chat com bot (botão flutuante e janela) -->
   <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=12"></script>
+  <script src="script.js?v=13"></script>
 </body>
 </html>
