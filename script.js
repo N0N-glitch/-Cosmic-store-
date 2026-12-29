@@ -15,7 +15,7 @@ const db = window.supabase
   : null;
 
 // ===== SERVIÇOS: edite aqui (textos do levantamento do portfólio) =====
-console.info("Cosmic Store: versão 11 (tickets e chat)");
+console.info("Cosmic Store: versão 12 (tema cósmico)");
 // preco: null = sob consulta. A imagem de cada item é img/catalogo/<slug>.webp
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -77,7 +77,7 @@ function resumoValores() {
 function desenharCarrinho() {
   const itens = itensDoCarrinho();
   $("#contador").textContent = itens.reduce((s, i) => s + i.qtd, 0);
-  $("#abrirCarrinho").setAttribute("aria-label", `Orçamento: ${$("#contador").textContent} itens`);
+  $("#abrirCarrinho").setAttribute("aria-label", `Carrinho: ${$("#contador").textContent} itens`);
   $("#itens").innerHTML = itens.map((i) => `
     <li>
       <div class="linha"><span>${i.nome}</span><strong class="preco">${valor(i)}</strong></div>
@@ -88,7 +88,7 @@ function desenharCarrinho() {
         </div>
         <button class="btn secundario" data-remover="${i.id}">Remover</button>
       </div>
-    </li>`).join("") || "<li>Sua lista está vazia. Escolha um serviço no catálogo.</li>";
+    </li>`).join("") || "<li>Seu carrinho está vazio. Escolha um serviço no catálogo.</li>";
   $("#total").textContent = resumoValores();
   $("#finalizar").disabled = !itens.length;
 }
@@ -103,7 +103,7 @@ function desenharHero() {
       <p>${p.proposta}</p>
       <p class="preco">${valor(p)}</p>
       <div class="acoes">
-        <button class="btn" data-add="${p.id}">Adicionar ao orçamento</button>
+        <button class="btn" data-add="${p.id}">Adicionar ao carrinho</button>
         <button class="btn secundario" data-ver="${p.id}">Ver detalhes</button>
       </div>
     </div>
@@ -149,7 +149,7 @@ function verDetalhes(id) {
     <p class="preco">${valor(p)}</p>
     ${campos.map(([t, v]) => `<h3>${t}</h3><p class="info">${v}</p>`).join("")}
     <p class="aviso">${AVISO}</p>
-    <button class="btn" data-add="${p.id}" data-fechar>Adicionar ao orçamento</button>`;
+    <button class="btn" data-add="${p.id}" data-fechar>Adicionar ao carrinho</button>`;
   $("#detalhes").showModal();
 }
 
@@ -165,15 +165,8 @@ async function salvarPedidoSupabase(ticket, itens, total) {
 async function finalizar() {
   const itens = itensDoCarrinho();
   if (!itens.length) return;
-  // tickets só podem ser criados por quem está logado (regra do banco)
-  if (!(await getUsuarioAtual())) {
-    $("#carrinho").close();
-    formAuth.reset();
-    definirModo(false);
-    mensagem("Entre ou crie uma conta para pedir o orçamento.", true);
-    $("#conta").showModal();
-    return;
-  }
+  // só quem está logado pede orçamento (o banco também exige)
+  if (!(await getUsuarioAtual())) return exigirLogin();
   const texto = [...itens.map((i) => `${i.qtd}x ${i.nome}: ${valor(i)}`), `Total: ${resumoValores()}`].join("\n");
   $("#resumo").innerHTML = `
     <h2>Resumo do orçamento</h2>
@@ -190,6 +183,10 @@ async function finalizar() {
   $("#abrirTicket").onclick = async (e) => {
     const botao = e.target;
     botao.disabled = true;
+    if (!(await getUsuarioAtual())) { // a sessão pode ter acabado
+      $("#resumo").close();
+      return exigirLogin();
+    }
     const total = totalCarrinho();
     const { data, error } = await db.rpc("criar_ticket", {
       p_itens: itens.map((i) => ({ id: i.id, nome: i.nome, qtd: i.qtd, preco: i.preco })),
@@ -211,6 +208,27 @@ async function finalizar() {
     $("#resumo").close();
     abrirChat(data.id);
   };
+}
+
+// ===== LOGIN OBRIGATÓRIO =====
+const PENDENTE = "cosmic_voltar_orcamento";
+function exigirLogin() {
+  try { localStorage.setItem(PENDENTE, Date.now()); } catch {}
+  $("#carrinho").close();
+  formAuth.reset();
+  definirModo(false);
+  mensagem("Para pedir o orçamento, entre ou crie sua conta.");
+  $("#conta").showModal();
+}
+// depois de entrar (ou confirmar o e-mail em até 30 min), volta ao orçamento
+async function retomarOrcamento() {
+  let quando = 0;
+  try { quando = Number(localStorage.getItem(PENDENTE)); } catch {}
+  if (!quando || !(await getUsuarioAtual())) return;
+  try { localStorage.removeItem(PENDENTE); } catch {}
+  if (Date.now() - quando > 30 * 60000) return;
+  $("#conta").close();
+  finalizar();
 }
 
 // ===== ATENDIMENTO DO VENDEDOR (nada aqui é salvo) =====
@@ -1001,3 +1019,16 @@ if (db) setInterval(() => {
   if (!$("#paginaChat").hidden) atualizarChat();
   else if (++voltas % 3 === 0 && !$("#paginaSistema").hidden && !$('[data-painel="fila"]').hidden) listarFila();
 }, 4000);
+
+db?.auth.onAuthStateChange((evento) => {
+  if (evento === "SIGNED_IN" || evento === "INITIAL_SESSION") setTimeout(retomarOrcamento, 0);
+});
+// fechou o login sem entrar: desiste do retorno (menos quando falta confirmar o e-mail)
+$("#conta").addEventListener("close", async () => {
+  if (!$("#authMsg").classList.contains("ok") && !(await getUsuarioAtual())) {
+    try { localStorage.removeItem(PENDENTE); } catch {}
+  }
+});
+$("#abrirCarrinho").addEventListener("click", async () => {
+  $("#avisoLogin").hidden = Boolean(await getUsuarioAtual());
+});
