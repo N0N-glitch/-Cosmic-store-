@@ -13,7 +13,7 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-console.info("Cosmic Store: versão 22 (página inicial + catálogo separados + menu atualizado)");
+console.info("Cosmic Store: versão 23 (destaque dinâmico por filtro, busca abaixo e animação reversível ao rolar)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -36,7 +36,12 @@ const produtos = [
 ];
 
 const CATEGORIAS = [B, M, A];
-const HERO_ID = 3;
+const HERO_TODOS_ID = 4;
+const DESTAQUE_POR_CATEGORIA = {
+  [B]: 3,
+  [M]: 4,
+  [A]: 7
+};
 const CHAVE = "cosmic_orcamento_v1";
 const IMAGENS_PRONTAS = [];
 
@@ -116,15 +121,26 @@ function desenharCarrinho() {
   $("#finalizar").disabled = !itens.length;
 }
 
-// ===== APARECER AO ROLAR =====
+// ===== APARECER E REAPARECER AO ROLAR (SUBINDO E DESCENDO) =====
 const observador = "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ? new IntersectionObserver((itens) => itens.forEach((i) => {
-      if (i.isIntersecting) { i.target.classList.add("visivel"); observador.unobserve(i.target); }
-    }), { threshold: 0.06 })
+      if (i.isIntersecting) {
+        i.target.classList.add("visivel");
+      } else {
+        i.target.classList.remove("visivel");
+      }
+    }), { threshold: 0.08, rootMargin: "0px 0px -24px 0px" })
   : null;
+
 function observar() {
   if (!observador) return;
-  document.querySelectorAll(".surge:not(.oculto)").forEach((e) => { e.classList.add("oculto"); observador.observe(e); });
+  document.querySelectorAll(".surge").forEach((e) => {
+    if (!e.dataset.observado) {
+      e.dataset.observado = "1";
+      e.classList.add("oculto");
+      observador.observe(e);
+    }
+  });
 }
 
 // ===== MASCOTE =====
@@ -150,6 +166,7 @@ function abrirCatalogo(nivel = "Todos") {
   filtro = CATEGORIAS.includes(nivel) || nivel === "Todos" ? nivel : "Todos";
   if ($("#busca")) $("#busca").value = "";
   aplicarVisaoLoja();
+  desenharHero();
   desenharFileiras("");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -170,13 +187,24 @@ function voltarInicio(ancoraId = null) {
   });
 }
 
-// ===== CATÁLOGO (TRILHAS NETFLIX + FILTRO) =====
+// ===== CATÁLOGO (DESTAQUE DINÂMICO + BUSCA/FILTROS ABAIXO + TRILHAS) =====
 let filtro = "Todos";
+
+function produtoDestaqueAtual() {
+  if (filtro !== "Todos" && DESTAQUE_POR_CATEGORIA[filtro]) {
+    return porId(DESTAQUE_POR_CATEGORIA[filtro]) || produtos.find((p) => p.categoria === filtro) || porId(HERO_TODOS_ID);
+  }
+  return porId(HERO_TODOS_ID) || produtos[0];
+}
+
 function desenharHero() {
-  const p = porId(HERO_ID);
+  const p = produtoDestaqueAtual();
+  const rotulo = filtro === "Todos"
+    ? "✦ Destaque da Cosmic Store"
+    : `✦ Destaque em ${filtro}`;
   $("#hero").innerHTML = `
     <div class="hero-texto">
-      <span class="etiqueta-cosmo">✦ Destaque da Cosmic Store</span>
+      <span class="etiqueta-cosmo">${rotulo}</span>
       <h1>${p.nome}</h1>
       <p>${p.proposta}</p>
       <p class="preco">${valor(p)}</p>
@@ -186,6 +214,7 @@ function desenharHero() {
       </div>
     </div>
     <div class="hero-arte">${arte(p)}</div>`;
+  $("#hero").hidden = false;
 }
 
 function desenharFileiras(termo = $("#busca").value) {
@@ -218,7 +247,7 @@ function desenharFileiras(termo = $("#busca").value) {
   $("#fileiras").innerHTML = html;
   $("#vazio").hidden = html !== "";
   observar();
-  $("#hero").hidden = busca !== "" || filtro !== "Todos";
+  desenharHero();
   $("#filtros").innerHTML = ["Todos", B, M, A].map((f) => `<button type="button" data-nivel="${f}" aria-pressed="${f === filtro}">${f}</button>`).join("");
 }
 
