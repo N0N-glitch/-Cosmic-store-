@@ -15,7 +15,7 @@ const db = window.supabase
   : null;
 
 // ===== SERVIÇOS: edite aqui (textos do levantamento do portfólio) =====
-console.info("Cosmic Store: versão 13 (hierarquia)");
+console.info("Cosmic Store: versão 14 (vitrine fluida)");
 // preco: null = sob consulta. A imagem de cada item é img/catalogo/<slug>.webp
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -36,7 +36,7 @@ const produtos = [
   item(11, "sob-medida", "Ferramentas sob medida", A, null, "Quem tem uma necessidade própria.", "Uma solução para o seu processo.", "Entendo seu processo e transformo em uma ferramenta.", "Levantamento da necessidade e a primeira versão.", "Integrações, automações e regras complexas.")
 ];
 
-const CATEGORIAS = ["Destaques", B, M, A];
+const CATEGORIAS = [B, M, A];
 const HERO_ID = 3;
 const WHATSAPP = ""; // ex.: "5569999999999" para mostrar o botão de atendimento
 const CHAVE = "cosmic_orcamento_v1";
@@ -93,6 +93,25 @@ function desenharCarrinho() {
   $("#finalizar").disabled = !itens.length;
 }
 
+// ===== APARECER AO ROLAR (sem suporte ou com "reduzir movimento", tudo já aparece) =====
+const observador = "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ? new IntersectionObserver((itens) => itens.forEach((i) => {
+      if (i.isIntersecting) { i.target.classList.add("visivel"); observador.unobserve(i.target); }
+    }), { threshold: 0.08 })
+  : null;
+function observar() {
+  if (!observador) return;
+  document.querySelectorAll(".surge:not(.oculto)").forEach((e) => { e.classList.add("oculto"); observador.observe(e); });
+}
+
+// ===== MASCOTE: coloque o caminho quando o arquivo estiver no repositório =====
+// ex.: "img/mascote/astronauta-historia.gif"
+const MIDIA = { historia: "", fluxo: "" };
+document.querySelectorAll("[data-midia]").forEach((slot) => {
+  const caminho = MIDIA[slot.dataset.midia];
+  if (caminho) slot.innerHTML = `<img src="${caminho}" alt="Mascote astronauta da Cosmic Store" loading="lazy">`;
+});
+
 // ===== CATÁLOGO =====
 let filtro = "Todos";
 function desenharHero() {
@@ -114,22 +133,21 @@ function desenharFileiras(termo = $("#busca").value) {
   const busca = limpar(termo.trim());
   const html = CATEGORIAS.map((cat, n) => {
     if (filtro !== "Todos" && filtro !== cat) return "";
-    const lista = produtos.filter((p) => (cat === "Destaques" ? p.destaque : p.categoria === cat) &&
+    const lista = produtos.filter((p) => p.categoria === cat &&
       limpar(`${p.nome} ${p.paraQuem} ${p.proposta}`).includes(busca));
     if (!lista.length) return "";
-    const grade = filtro !== "Todos";
     return `
-      <section class="fileira${grade ? " grade" : ""}" id="sec-${n}">
-        <div class="titulo-trilha"><h2>${cat}</h2>${grade || cat === "Destaques" ? "" : `<button class="ver-todos" data-nivel="${cat}">Ver todos deste nível</button>`}</div>
-        ${grade ? "" : '<button class="seta esq" data-rolar="-1" aria-label="Anterior">‹</button>'}
-        <div class="trilho">${lista.map((p) => `
-          <button class="card" data-ver="${p.id}">${arte(p)}<h3>${p.nome}</h3><span class="preco">${valor(p)}</span></button>`).join("")}
+      <section class="categoria" id="sec-${n}">
+        <h2 class="surge">${cat}</h2>
+        <div class="vitrine">${lista.map((p) => `
+          <button class="card surge" data-ver="${p.id}">${arte(p)}<h3>${p.nome}</h3>
+            <p>${p.proposta}</p><span class="preco">${valor(p)}</span><span class="abrir">Ver detalhes ›</span></button>`).join("")}
         </div>
-        ${grade ? "" : '<button class="seta dir" data-rolar="1" aria-label="Próximo">›</button>'}
       </section>`;
   }).join("");
   $("#fileiras").innerHTML = html;
   $("#vazio").hidden = html !== "";
+  observar();
   $("#hero").hidden = busca !== "" || filtro !== "Todos";
   $("#filtros").innerHTML = ["Todos", B, M, A].map((f) => `<button data-nivel="${f}" aria-pressed="${f === filtro}">${f}</button>`).join("");
 }
@@ -262,7 +280,7 @@ function exigirBanco() {
   if (!db) throw new Error("Sem conexão com o servidor. Verifique a internet e recarregue.");
 }
 
-async function registrarUsuario({ nome, nome_usuario, email, senha }) {
+async function registrarUsuario({ nome, nome_usuario, email, senha, contato_tipo, contato_valor }) {
   exigirBanco();
   const usuario = nome_usuario.trim();
   if (!nome.trim()) throw new Error("Informe seu nome.");
@@ -277,7 +295,7 @@ async function registrarUsuario({ nome, nome_usuario, email, senha }) {
     email: email.trim(),
     password: senha,
     options: {
-      data: { nome: nome.trim(), nome_usuario: usuario.toLowerCase() },
+      data: { nome: nome.trim(), nome_usuario: usuario.toLowerCase(), contato_tipo, contato_valor },
       emailRedirectTo: location.protocol.startsWith("http") ? location.origin + location.pathname : undefined
     }
   });
@@ -487,6 +505,7 @@ async function mostrarPagina() {
     $("#pCargo").textContent = souNox ? "Nox" : CARGOS[cargo]?.nome || "";
     $("#pCargo").hidden = $("#pCargo").previousElementSibling.hidden = semCargo;
     passoExclusao(0);
+    carregarContato();
   }
   if (tela) window.scrollTo(0, 0);
 }
@@ -993,6 +1012,11 @@ async function atualizarChat() {
   if (t.error || m.error) console.error("Erro no chat:", (t.error || m.error).message);
   $("#chatTitulo").textContent = k ? `${k.numero} · ${STATUS[k.status]}` : "Atendimento indisponível";
   $("#chatInfo").textContent = k ? resumoTicket(k) : "";
+  if (k && k.cliente_id !== eu) {
+    const contato = (await db.rpc("contato_do_ticket", { p_ticket: id })).data;
+    if (id !== chatAtual) return;
+    if (contato) $("#chatInfo").textContent += `\nContato do cliente: ${contato}`;
+  }
   const participa = Boolean(k && k.status !== "encerrado" && (k.cliente_id === eu || k.vendedor_id === eu));
   $("#formChat").hidden = !participa;
   const admin = ["admin", "super_admin"].includes(chatCargo);
@@ -1094,3 +1118,23 @@ $("#formForte").onsubmit = async (e) => {
 db?.auth.onAuthStateChange((evento) => {
   if (evento === "SIGNED_IN" || evento === "INITIAL_SESSION") setTimeout(verificarSenhaForte, 0);
 });
+
+// ===== FORMA DE CONTATO =====
+// FUTURO: permitir alterar o nome da conta uma única vez (trava no banco, não aqui)
+async function carregarContato() {
+  const f = $("#formContato");
+  f.reset();
+  f.querySelector(".aviso").textContent = "";
+  const { data: s } = await db.auth.getSession();
+  if (!s.session) return;
+  const { data, error } = await db.from("perfis").select("contato_tipo, contato_valor").eq("user_id", s.session.user.id).maybeSingle();
+  if (error) return console.error(`Erro ao carregar contato: ${error.message}`);
+  f.elements.tipo.value = data?.contato_tipo || "whatsapp";
+  f.elements.valor.value = data?.contato_valor || "";
+}
+$("#formContato").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const { error } = await db.rpc("salvar_contato", { tipo: f.elements.tipo.value, valor: f.elements.valor.value });
+  f.querySelector(".aviso").textContent = error ? error.message : "Contato salvo.";
+};
