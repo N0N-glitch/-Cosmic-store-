@@ -98,7 +98,7 @@ h3,
   line-height: 1.2;
 }
 
-/* Cabeçalho */
+/* Cabeçalho refinado com logo.png */
 .topo {
   position: sticky;
   top: 0;
@@ -106,10 +106,11 @@ h3,
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px var(--margem);
-  background: #070715e6;
-  backdrop-filter: blur(10px);
+  padding: 12px var(--margem);
+  background: linear-gradient(180deg, #0b0a22f2, #070715e6);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--borda);
+  box-shadow: 0 8px 24px #04040d88;
   transition: transform 0.25s ease;
 }
 
@@ -126,12 +127,26 @@ h3,
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   color: var(--texto);
   font-weight: 800;
-  font-size: 1.3rem;
+  font-size: 1.22rem;
   text-decoration: none;
-  border-bottom: 3px solid var(--acento);
+  border-bottom: 2px solid var(--acento);
+  padding: 2px 2px 3px;
   white-space: nowrap;
+}
+
+.logo-img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #7c3aed88;
+  box-shadow: 0 0 14px #7c3aed55;
+  flex: none;
 }
 
 #busca {
@@ -1057,6 +1072,14 @@ main,
   .topo {
     flex-wrap: wrap;
     justify-content: space-between;
+  }
+  .logo {
+    font-size: 1.05rem;
+    gap: 7px;
+  }
+  .logo-img {
+    width: 30px;
+    height: 30px;
   }
   #busca {
     order: 3;
