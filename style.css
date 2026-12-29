@@ -10,6 +10,9 @@
   --ciano: #a5f3fc;
   --margem: clamp(16px, 4vw, 56px);
   --raio: 14px;
+  --fonte-corpo: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fonte-titulo: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  --fonte-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 * {
@@ -30,8 +33,9 @@ html {
 body {
   background: transparent;
   color: var(--texto);
-  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 400 16px/1.6 var(--fonte-corpo);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Céu estrelado rico com várias camadas de estrelas e nebulosas cósmicas */
@@ -92,22 +96,22 @@ h1,
 h2,
 h3,
 .logo {
-  font-family: "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
+  font-family: var(--fonte-titulo);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
-/* Cabeçalho refinado com img/logo.jpg */
+/* Cabeçalho compacto em linha única: Logo + nome à esquerda, Carrinho + Menu à direita */
 .topo {
   position: sticky;
   top: 0;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px var(--margem);
-  background: linear-gradient(180deg, #0b0a22f2, #070715e6);
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px var(--margem);
+  background: linear-gradient(180deg, #0b0a22f5, #070715eb);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--borda);
   box-shadow: 0 8px 24px #04040d88;
@@ -118,11 +122,14 @@ h3,
   transform: translateY(-100%);
 }
 
-.fora #busca {
-  display: none;
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.fora #abrirCarrinho {
+.fora .topo-acoes {
   margin-left: auto;
 }
 
@@ -131,17 +138,23 @@ h3,
   align-items: center;
   gap: 9px;
   color: var(--texto);
-  font-weight: 800;
-  font-size: 1.22rem;
+  font-weight: 700;
+  font-size: 1.12rem;
   text-decoration: none;
   border-bottom: 2px solid var(--acento);
   padding: 2px 2px 3px;
   white-space: nowrap;
+  min-width: 0;
+}
+
+.logo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .logo-img {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   object-fit: cover;
   border-radius: 10px;
   border: 1px solid #7c3aed88;
@@ -149,12 +162,20 @@ h3,
   flex: none;
 }
 
+/* Barra de busca + filtros dentro do catálogo (fora do cabeçalho) */
+.barra-catalogo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 18px var(--margem) 0;
+}
+
 #busca {
-  flex: 1;
+  flex: 1 1 240px;
   min-width: 0;
-  max-width: 380px;
-  margin-left: auto;
-  padding: 10px 16px;
+  max-width: 440px;
+  padding: 11px 16px;
   background: var(--painel);
   border: 1px solid var(--borda);
   border-radius: 999px;
@@ -171,8 +192,8 @@ textarea:focus {
 
 /* Botões */
 .btn {
-  min-height: 44px;
-  padding: 11px 20px;
+  min-height: 42px;
+  padding: 9px 16px;
   border: 1px solid transparent;
   border-radius: 4px 16px;
   background: linear-gradient(100deg, #4338ca, #7c3aed);
@@ -180,6 +201,7 @@ textarea:focus {
   font-weight: 600;
   box-shadow: 0 6px 20px #4c1d9544;
   transition: filter 0.2s, border-color 0.2s, transform 0.12s;
+  white-space: nowrap;
 }
 
 .btn:hover {
@@ -222,6 +244,7 @@ a.btn {
 .qtd {
   color: var(--acento);
   font-weight: 700;
+  font-family: var(--fonte-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -255,11 +278,11 @@ a.btn {
 }
 
 .hero h1 {
-  font-size: clamp(2rem, 5vw, 3.3rem);
+  font-size: clamp(2rem, 5vw, 3.2rem);
 }
 
 .hero .preco {
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   color: var(--texto);
   margin: 12px 0 20px;
 }
@@ -303,15 +326,11 @@ a.btn {
 }
 
 /* Filtros e trilhas estilo Netflix */
-#filtros {
-  padding: 18px var(--margem) 0;
-}
-
 .abas {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px;
+  padding: 4px 0;
 }
 
 .abas button {
@@ -320,6 +339,7 @@ a.btn {
   border: 1px solid var(--borda);
   border-radius: 999px;
   background: #11102acc;
+  font-weight: 500;
   transition: background 0.2s, border-color 0.2s;
 }
 
@@ -394,7 +414,7 @@ a.btn {
 
 .card .preco {
   display: block;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .abrir {
@@ -567,6 +587,7 @@ a.btn {
   left: 14px;
   top: 12px;
   font-weight: 800;
+  font-family: var(--fonte-mono);
   color: var(--acento);
 }
 
@@ -649,7 +670,7 @@ dialog::backdrop {
 }
 
 .total {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
 }
 
 .ticket {
@@ -701,9 +722,9 @@ textarea {
 }
 
 #abrirMenu {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   line-height: 1;
-  padding: 9px 14px;
+  padding: 8px 13px;
 }
 
 #menu {
@@ -1069,20 +1090,24 @@ main,
 }
 
 @media (max-width: 520px) {
-  .topo {
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
   .logo {
-    font-size: 1.05rem;
+    font-size: 0.98rem;
     gap: 7px;
   }
   .logo-img {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
+  }
+  .btn {
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 0.9rem;
+  }
+  #abrirMenu {
+    padding: 7px 10px;
+    font-size: 1.05rem;
   }
   #busca {
-    order: 3;
     flex-basis: 100%;
     max-width: none;
   }
