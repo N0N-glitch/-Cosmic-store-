@@ -6,7 +6,7 @@
   <title>Cosmic Store | Sites e sistemas sob medida</title>
   <meta name="description" content="Sites, cardápios digitais e sistemas para o seu negócio. A partir de R$ 50.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070715'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='%238b5cf6'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <header class="topo">
@@ -20,6 +20,7 @@
   <dialog id="menu" class="gaveta">
     <div class="linha"><h2>Menu</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     <nav id="navMenu"></nav>
+    <div class="acoes"><button type="button" class="btn secundario" data-secao="historia">Nossa história</button><button type="button" class="btn secundario" data-secao="fluxo">Como funciona</button></div>
     <button type="button" class="btn secundario" id="meusTickets" hidden>Meus atendimentos</button>
     <button type="button" class="btn secundario" id="sistemaMenu" data-sistema hidden></button>
     <button id="abrirConta" class="btn">Entrar / Criar conta</button>
@@ -27,8 +28,37 @@
 
   <main>
     <section id="hero" class="hero"></section>
+    <div class="faixa" aria-label="Soluções da Cosmic Store">
+      <div>
+        <p>Cardápio digital ✦ Catálogo online ✦ Landing page ✦ Site institucional ✦ Agendamento ✦ Sistemas sob medida ✦&nbsp;</p>
+        <p aria-hidden="true">Cardápio digital ✦ Catálogo online ✦ Landing page ✦ Site institucional ✦ Agendamento ✦ Sistemas sob medida ✦&nbsp;</p>
+      </div>
+    </div>
     <nav id="filtros" class="abas" aria-label="Filtrar por nível"></nav>
     <div id="fileiras"></div>
+    <section class="sobre surge" id="sec-historia">
+      <div>
+        <h2>Por que a Cosmic Store existe</h2>
+        <p>Muita gente boa vende todos os dias sem ter um lugar próprio na internet: vendedores, autônomos e comércios locais que ainda dependem de fotos soltas e mensagens perdidas.</p>
+        <p>A loja nasceu para dar a esses negócios a chance de ter site, cardápio digital, catálogo ou sistema sob medida por um preço mais acessível, com atendimento próximo e soluções pensadas para funcionar no dia a dia.</p>
+      </div>
+      <div class="capa mascote" data-midia="historia">Astronauta em breve</div>
+    </section>
+
+    <section class="sobre surge" id="sec-fluxo">
+      <div>
+        <h2>Como funciona</h2>
+        <ol class="passos">
+          <li><strong>Escolha os serviços</strong> no catálogo e abra o Carrinho.</li>
+          <li><strong>Peça o orçamento</strong> e abra um ticket. É preciso estar logado.</li>
+          <li><strong>Aguarde na fila</strong> até um atendente assumir. Pode haver espera.</li>
+          <li><strong>Alinhe no chat</strong> o que está incluso e o que não está (domínio e hospedagem são à parte), os prazos e o pagamento: 50% na entrada e 50% na entrega.</li>
+          <li><strong>Acompanhe a produção</strong>, que começa após a entrada e o alinhamento.</li>
+        </ol>
+      </div>
+      <div class="capa mascote" data-midia="fluxo">Astronauta em breve</div>
+    </section>
+
     <p class="rodape">Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega.</p>
     <p id="vazio" class="vazio" hidden>Nenhum serviço encontrado. Tente buscar outro nome.</p>
   </main>
@@ -42,6 +72,13 @@
       <dt>E-mail</dt><dd id="pEmail"></dd>
       <dt>Cargo</dt><dd id="pCargo"></dd>
     </dl>
+    <form id="formContato" class="bloco campos">
+      <h2>Forma de contato</h2>
+      <label>Como podemos contatar você?<select name="tipo"><option value="whatsapp">WhatsApp (recomendado)</option><option value="email">E-mail</option><option value="instagram">Instagram</option><option value="outro">Outro</option></select></label>
+      <label>Número, usuário ou e-mail<input name="valor" maxlength="100"></label>
+      <p class="aviso" role="status"></p>
+      <button class="btn">Salvar contato</button>
+    </form>
     <button type="button" class="btn" id="sistemaConta" data-sistema hidden></button>
     <button type="button" class="btn secundario" id="sair">Sair</button>
     <div class="bloco perigo">
@@ -207,6 +244,8 @@
       <div class="extras" inert><div>
         <input name="nome" placeholder="Nome" aria-label="Nome" maxlength="60" autocomplete="name">
         <input name="nome_usuario" placeholder="Nome de usuário (letras e _)" aria-label="Nome de usuário" maxlength="30" autocapitalize="none" autocomplete="username">
+        <label>Como podemos contatar você?<select name="contato_tipo"><option value="whatsapp">WhatsApp (recomendado)</option><option value="email">E-mail</option><option value="instagram">Instagram</option><option value="outro">Outro</option></select></label>
+        <input name="contato_valor" placeholder="Seu contato (opcional)" aria-label="Seu contato" maxlength="100">
       </div></div>
       <input name="email" type="email" placeholder="E-mail" aria-label="E-mail" autocomplete="email">
       <input name="senha" type="password" placeholder="Senha (mínimo 6)" aria-label="Senha" autocomplete="current-password">
@@ -219,6 +258,6 @@
   <!-- FUTURO: chat com bot (botão flutuante e janela) -->
   <!-- FUTURO: painel de tickets do vendedor (página separada, protegida por login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=13"></script>
+  <script src="script.js?v=14"></script>
 </body>
 </html>
