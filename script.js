@@ -13,7 +13,7 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-console.info("Cosmic Store: versão 15 (estética cósmica + trilhas Netflix)");
+console.info("Cosmic Store: versão 17 (logo.png + cabeçalho refinado)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -62,7 +62,12 @@ const arte = (p) => `
   </div>`;
 
 document.addEventListener("error", (e) => {
-  if (e.target.tagName === "IMG" && e.target.closest(".capa")) {
+  if (e.target.tagName !== "IMG") return;
+  if (e.target.classList.contains("logo-img")) {
+    e.target.remove();
+    return;
+  }
+  if (e.target.closest(".capa")) {
     e.target.replaceWith(Object.assign(document.createElement("div"), {
       className: "placeholder-cosmo",
       innerHTML: '<span class="orbita">✦</span><strong>Imagem em breve</strong><small>Visual cósmico</small>'
