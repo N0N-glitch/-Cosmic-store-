@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <header class="topo">
@@ -19,17 +19,17 @@
       <span>Veltrix</span>
     </a>
     <div class="topo-acoes">
-      <button type="button" id="abrirCarrinho" class="btn secundario">Carrinho <span id="contador">0</span></button>
-      <button type="button" id="abrirMenu" class="btn secundario" aria-label="Abrir menu">☰</button>
+      <button id="abrirCarrinho" class="btn secundario">Carrinho <span id="contador">0</span></button>
+      <button id="abrirMenu" class="btn secundario" aria-label="Abrir menu">☰</button>
     </div>
   </header>
 
   <dialog id="menu" class="gaveta">
-    <div class="linha"><h2>Menu</h2><button type="button" class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
+    <div class="linha"><h2>Menu</h2><button class="btn secundario" data-fechar aria-label="Fechar">✕</button></div>
     <nav id="navMenu"></nav>
     <button type="button" class="btn secundario" id="meusTickets" hidden>Meus atendimentos</button>
     <button type="button" class="btn secundario" id="sistemaMenu" data-sistema hidden></button>
-    <button type="button" id="abrirConta" class="btn">Entrar / Criar conta</button>
+    <button id="abrirConta" class="btn">Entrar / Criar conta</button>
   </dialog>
 
   <main>
@@ -181,11 +181,11 @@
           <ol class="passos">
             <li><strong>Escolha os serviços</strong> no catálogo e abra o Carrinho.</li>
             <li><strong>Peça o orçamento</strong> e abra um ticket. É preciso estar logado.</li>
-            <li><strong>Aguarde na fila</strong> até um atendente assumir. Pode haver espera.</li>
+            <li><strong>Aguarde na fila</strong> até um atendente assumir. Pode haver espera.<img class="gif-espera gif-passo" src="espera.gif" alt="" loading="lazy"></li>
             <li><strong>Alinhe no chat</strong> o que está incluso e o que não está (domínio e hospedagem são à parte), os prazos e o pagamento: 50% na entrada e 50% na entrega.</li>
             <li><strong>Acompanhe a produção</strong>, que começa após a entrada e o alinhamento.</li>
           </ol>
-          <div class="acoes" style="margin-top:20px;">
+          <div class="acoes" style="margin-top:18px;">
             <button type="button" class="btn" data-ir-catalogo="Todos">Ir para o catálogo de serviços</button>
           </div>
         </div>
@@ -239,7 +239,7 @@
       </label>
       <label>Número, usuário ou e-mail<input name="valor" maxlength="100"></label>
       <p class="aviso" role="status"></p>
-      <button type="submit" class="btn">Salvar contato</button>
+      <button class="btn">Salvar contato</button>
     </form>
     <button type="button" class="btn" id="sistemaConta" data-sistema hidden></button>
     <button type="button" class="btn secundario" id="sair">Sair</button>
@@ -257,7 +257,7 @@
         <label>Digite sua senha atual<input name="senha" type="password" autocomplete="current-password"></label>
         <p class="erro" role="alert"></p>
         <div class="acoes">
-          <button type="submit" class="btn vermelho">Excluir conta</button>
+          <button class="btn vermelho">Excluir conta</button>
           <button type="button" class="btn secundario" data-cancelar>Cancelar</button>
         </div>
       </form>
@@ -289,7 +289,7 @@
           <h2>3. Confirme</h2>
           <label>Sua senha<input name="senha" type="password" autocomplete="current-password"></label>
           <p class="erro" role="status"></p>
-          <button type="submit" class="btn" id="confirmarConvite">Confirmar convite</button>
+          <button class="btn" id="confirmarConvite">Confirmar convite</button>
         </div>
       </form>
     </div>
@@ -314,7 +314,7 @@
           <label>Valor combinado (R$)<input name="total" type="number" min="0" step="0.01" inputmode="decimal"></label>
           <label>Chave Pix (não fica salva)<input name="pix" autocomplete="off"></label>
           <label>Mensagem para o cliente<textarea name="texto" rows="8"></textarea></label>
-          <button type="submit" class="btn">Copiar mensagem</button>
+          <button class="btn">Copiar mensagem</button>
         </div>
       </form>
     </div>
@@ -335,14 +335,14 @@
           <input name="valor" type="number" min="0.01" step="0.01" placeholder="Valor (R$)" aria-label="Valor" required>
           <input name="data" type="date" aria-label="Data">
           <p class="erro" role="alert"></p>
-          <button type="submit" class="btn">Lançar despesa</button>
+          <button class="btn">Lançar despesa</button>
         </form>
         <div class="lista" id="listaDespesas"></div>
       </div>
     </div>
 
     <div data-painel="futuro" class="painel">
-      <div class="bloco vago"><h2>Bots</h2><p>Disponível em uma etapa futura.</p></div>
+      <div class="bloco vago"><h2>Bots</h2><img class="gif-espera gif-passo" src="espera.gif" alt="" loading="lazy"><p>Disponível em uma etapa futura.</p></div>
     </div>
   </section>
 
@@ -356,11 +356,12 @@
     <button type="button" class="btn secundario" id="chatVoltar">‹ Voltar</button>
     <h1 id="chatTitulo"></h1>
     <details class="bloco"><summary>Resumo do pedido</summary><p class="info" id="chatInfo"></p></details>
+    <div id="chatEspera" class="espera" role="status" hidden><img class="gif-espera " src="espera.gif" alt="" loading="lazy"><span></span></div>
     <div id="chatMsgs" class="chat" aria-live="polite"></div>
     <p class="erro" id="chatAviso" role="alert"></p>
     <form id="formChat" class="enviar">
       <input name="texto" maxlength="1000" placeholder="Escreva sua mensagem" aria-label="Mensagem" autocomplete="off">
-      <button type="submit" class="btn">Enviar</button>
+      <button class="btn">Enviar</button>
     </form>
     <button type="button" class="btn secundario" id="chatEncerrar">Encerrar atendimento</button>
   </section>
@@ -375,7 +376,7 @@
       <label>Repita a nova senha<input name="repete" type="password" maxlength="72" autocomplete="new-password"></label>
       <p class="erro" role="alert"></p>
       <div class="acoes">
-        <button type="submit" class="btn">Salvar e liberar</button>
+        <button class="btn">Salvar e liberar</button>
         <button type="button" class="btn secundario" data-fechar>Depois</button>
       </div>
     </form>
@@ -390,7 +391,7 @@
       <label data-campo="previsao">Previsão de pagamento<input name="previsao" type="date"></label>
       <label data-campo="motivo">Motivo ou observação<textarea name="motivo" rows="3" maxlength="300"></textarea></label>
       <p class="erro" role="alert"></p>
-      <div class="acoes"><button type="submit" class="btn">Salvar e encerrar</button><button type="button" class="btn secundario" data-fechar>Cancelar</button></div>
+      <div class="acoes"><button class="btn">Salvar e encerrar</button><button type="button" class="btn secundario" data-fechar>Cancelar</button></div>
     </form>
   </dialog>
 
@@ -398,7 +399,7 @@
     <form method="dialog" class="campos">
       <p id="confirmarTexto"></p>
       <div class="acoes">
-        <button type="submit" class="btn" value="sim">Sim</button>
+        <button class="btn" value="sim">Sim</button>
         <button type="button" class="btn secundario" value="nao">Cancelar</button>
       </div>
     </form>
@@ -409,12 +410,12 @@
   <dialog id="carrinho" class="gaveta">
     <div class="linha">
       <h2>Seu carrinho</h2>
-      <button type="button" class="btn secundario" data-fechar aria-label="Fechar">✕</button>
+      <button class="btn secundario" data-fechar aria-label="Fechar">✕</button>
     </div>
     <ul id="itens"></ul>
     <div class="linha total"><span>Total</span><strong id="total"></strong></div>
     <p class="aviso" id="avisoLogin" hidden>Entre na sua conta ou crie uma para pedir o orçamento.</p>
-    <button type="button" id="finalizar" class="btn">Pedir orçamento</button>
+    <button id="finalizar" class="btn">Pedir orçamento</button>
   </dialog>
 
   <dialog id="resumo" class="modal"></dialog>
@@ -424,7 +425,7 @@
       <h2>Definir nova senha</h2>
       <label>Nova senha<input name="nova" type="password" autocomplete="new-password"></label>
       <p class="erro" role="alert"></p>
-      <button type="submit" class="btn">Salvar senha</button>
+      <button class="btn">Salvar senha</button>
     </form>
   </dialog>
 
@@ -441,7 +442,7 @@
       <label class="marcar"><input type="checkbox" id="verSenhas">Mostrar senhas</label>
       <p class="erro" role="alert"></p>
       <div class="acoes">
-        <button type="submit" class="btn">Aceitar</button>
+        <button class="btn">Aceitar</button>
         <button type="button" class="btn secundario" id="recusar">Recusar</button>
         <button type="button" class="btn secundario" data-fechar>Decidir depois</button>
       </div>
@@ -474,6 +475,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=25"></script>
+  <script src="script.js?v=26"></script>
 </body>
 </html>
