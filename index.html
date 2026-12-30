@@ -222,6 +222,11 @@
       <dt>E-mail</dt><dd id="pEmail"></dd>
       <dt>Cargo</dt><dd id="pCargo"></dd>
     </dl>
+    <div class="bloco" id="blocoGanhos" hidden>
+      <h2>Minhas vendas</h2>
+      <p class="info" id="ganhosResumo"></p>
+      <div class="lista" id="listaVendas"></div>
+    </div>
     <form id="formContato" class="bloco campos">
       <h2>Forma de contato</h2>
       <label>Como podemos contatar você?
@@ -317,6 +322,25 @@
     <div data-painel="fila" class="painel"><div class="lista" id="filaTickets"></div></div>
     <div data-painel="historico" class="painel"><div class="lista" id="historicoTickets"></div></div>
 
+    <div data-painel="financeiro" class="painel">
+      <div class="bloco campos">
+        <h2>Balanço</h2>
+        <select id="periodo" aria-label="Período"><option value="week">Esta semana</option><option value="month" selected>Este mês</option><option value="year">Este ano</option></select>
+        <p class="info" id="balancoResumo"></p>
+      </div>
+      <div class="bloco">
+        <h2>Despesas</h2>
+        <form id="formDespesa" class="campos" hidden>
+          <input name="descricao" maxlength="120" placeholder="Descrição (ex.: domínio)" aria-label="Descrição" required>
+          <input name="valor" type="number" min="0.01" step="0.01" placeholder="Valor (R$)" aria-label="Valor" required>
+          <input name="data" type="date" aria-label="Data">
+          <p class="erro" role="alert"></p>
+          <button class="btn">Lançar despesa</button>
+        </form>
+        <div class="lista" id="listaDespesas"></div>
+      </div>
+    </div>
+
     <div data-painel="futuro" class="painel">
       <div class="bloco vago"><h2>Bots</h2><p>Disponível em uma etapa futura.</p></div>
     </div>
@@ -354,6 +378,19 @@
         <button class="btn">Salvar e liberar</button>
         <button type="button" class="btn secundario" data-fechar>Depois</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="desfecho" class="modal">
+    <form id="formDesfecho" class="campos" novalidate>
+      <h2>Encerrar atendimento</h2>
+      <label>Desfecho<select name="desfecho"></select></label>
+      <label data-campo="total">Valor total da venda (R$)<input name="total" type="number" min="0" step="0.01"></label>
+      <label data-campo="pago">Valor da entrada recebida (R$)<input name="pago" type="number" min="0" step="0.01"></label>
+      <label data-campo="previsao">Previsão de pagamento<input name="previsao" type="date"></label>
+      <label data-campo="motivo">Motivo ou observação<textarea name="motivo" rows="3" maxlength="300"></textarea></label>
+      <p class="erro" role="alert"></p>
+      <div class="acoes"><button class="btn">Salvar e encerrar</button><button type="button" class="btn secundario" data-fechar>Cancelar</button></div>
     </form>
   </dialog>
 
@@ -437,6 +474,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=24"></script>
+  <script src="script.js?v=25"></script>
 </body>
 </html>
