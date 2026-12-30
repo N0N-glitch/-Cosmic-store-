@@ -13,7 +13,7 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-console.info("Veltrix: versão 24 (nome atualizado, destaque dinâmico por filtro, busca abaixo e animação reversível ao rolar)");
+console.info("Veltrix: versão 25 (vendas, ganhos e despesas)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -553,7 +553,7 @@ function passoExclusao(passo) {
 const SISTEMAS = {
   vendedor: { nome: "Sistema Vendedor", abas: { fila: "Tickets", atendimento: "Atendimento", futuro: "Bots" } },
   admin: { nome: "Sistema Admin", abas: { fila: "Tickets", historico: "Tickets já atendidos", equipe: "Vendedores", futuro: "Bots" } },
-  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", fila: "Tickets", historico: "Tickets já atendidos", futuro: "Bots" } }
+  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", fila: "Tickets", historico: "Tickets já atendidos", financeiro: "Financeiro", futuro: "Bots" } }
 };
 
 async function meuCargo() {
@@ -611,6 +611,7 @@ async function mostrarPagina() {
     $("#pCargo").hidden = $("#pCargo").previousElementSibling.hidden = semCargo;
     passoExclusao(0);
     carregarContato();
+    carregarGanhos(cargo);
   }
   if (tela) window.scrollTo(0, 0);
 }
@@ -821,6 +822,7 @@ function abrirSistema(cargo) {
     if (id === "equipe") listarEquipe();
     if (id === "fila") listarFila();
     if (id === "historico") listarHistorico();
+    if (id === "financeiro") carregarFinanceiro();
     abaAtual = id;
   };
   $("#abas").replaceChildren(...Object.entries(abas).map(([id, rotulo]) => {
@@ -1146,7 +1148,8 @@ async function atualizarChat() {
   const participa = Boolean(k && k.status !== "encerrado" && (k.cliente_id === eu || k.vendedor_id === eu));
   $("#formChat").hidden = !participa;
   const admin = ["admin", "super_admin"].includes(chatCargo);
-  $("#chatEncerrar").hidden = !(k && k.status !== "encerrado" && (participa || admin));
+  $("#chatEncerrar").hidden = !(k && k.status !== "encerrado" &&
+    (admin || k.vendedor_id === eu || (k.cliente_id === eu && k.status === "esperando")));
   const assinatura = `${id}:${m.data?.length}`;
   if (assinatura === chatAssinatura) return;
   chatAssinatura = assinatura;
@@ -1172,10 +1175,23 @@ $("#formChat").onsubmit = async (e) => {
   atualizarChat();
 };
 $("#chatEncerrar").onclick = async () => {
-  if (!(await perguntar("Encerrar este atendimento?"))) return;
-  const { error } = await db.rpc("encerrar_ticket", { p_ticket: chatAtual });
-  $("#chatAviso").textContent = error ? error.message : "";
-  atualizarChat();
+  const id = chatAtual;
+  const { data: t, error } = await db.from("tickets").select("*").eq("id", id).maybeSingle();
+  if (error || !t) return ($("#chatAviso").textContent = "Não foi possível abrir o ticket.");
+  // cliente cancelando na fila: só confirma
+  if (t.status === "esperando" && t.cliente_id === (await euId())) {
+    if (!(await perguntar("Cancelar este atendimento?"))) return;
+    const r = await db.rpc("encerrar_ticket", { p_ticket: id });
+    $("#chatAviso").textContent = r.error ? r.error.message : "";
+    return atualizarChat();
+  }
+  const form = $("#formDesfecho");
+  form.reset();
+  form.dataset.ticket = id;
+  form.elements.total.value = Number(t.valor_total) || "";
+  form.querySelector(".erro").textContent = "";
+  camposDesfecho();
+  $("#desfecho").showModal();
 };
 $("#chatVoltar").onclick = () => history.back();
 $("#meusTickets").onclick = () => { $("#menu").close(); location.hash = "tickets"; };
@@ -1259,4 +1275,97 @@ $("#formContato").onsubmit = async (e) => {
   const f = e.target;
   const { error } = await db.rpc("salvar_contato", { tipo: f.elements.tipo.value, valor: f.elements.valor.value });
   f.querySelector(".aviso").textContent = error ? error.message : "Contato salvo.";
+};
+
+// ===== VENDAS, GANHOS E DESPESAS (regras em supabase_vendas.sql) =====
+const DESFECHOS = { pago_total: "Venda paga 100%", pago_entrada: "Venda com entrada paga", nao_pago: "Venda feita, não paga",
+  nao_vendeu: "Não conseguiu vender", desistiu: "Cliente desistiu", suspeito: "Cliente suspeito", outro: "Outro" };
+const reais = (v) => dinheiro(Number(v) || 0);
+const formDesfecho = $("#formDesfecho");
+formDesfecho.elements.desfecho.replaceChildren(new Option("Selecione o desfecho", ""),
+  ...Object.entries(DESFECHOS).map(([v, t]) => new Option(t, v)));
+
+function camposDesfecho() {
+  const d = formDesfecho.elements.desfecho.value;
+  const ver = { total: ["pago_total", "pago_entrada", "nao_pago"], pago: ["pago_entrada"], previsao: ["nao_pago"] };
+  formDesfecho.querySelectorAll("[data-campo]").forEach((c) => {
+    const nome = c.dataset.campo;
+    c.hidden = nome === "motivo" ? !d : !ver[nome].includes(d);
+  });
+}
+formDesfecho.elements.desfecho.onchange = camposDesfecho;
+formDesfecho.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = formDesfecho.elements;
+  const aviso = formDesfecho.querySelector(".erro");
+  if (!f.desfecho.value) return (aviso.textContent = "Selecione o desfecho.");
+  const botao = formDesfecho.querySelector("button");
+  botao.disabled = true;
+  const { error } = await db.rpc("encerrar_com_desfecho", {
+    p_ticket: formDesfecho.dataset.ticket, p_desfecho: f.desfecho.value,
+    p_total: Number(f.total.value) || 0, p_pago: Number(f.pago.value) || 0,
+    p_motivo: f.motivo.value, p_previsao: f.previsao.value || null
+  });
+  botao.disabled = false;
+  if (error) return (aviso.textContent = error.message);
+  $("#desfecho").close();
+  atualizarChat();
+};
+
+async function carregarGanhos(cargo) {
+  const bloco = $("#blocoGanhos");
+  bloco.hidden = true;
+  if (!["vendedor", "admin", "super_admin"].includes(cargo)) return;
+  const [g, v] = await Promise.all([db.rpc("meus_ganhos"),
+    db.from("vendas").select("*").eq("vendedor_id", await euId()).gt("valor_total", 0).order("criado_em", { ascending: false }).limit(30)]);
+  if (g.error) return console.error(`Erro nos ganhos: ${g.error.message}`);
+  bloco.hidden = false;
+  $("#ganhosResumo").textContent = `Recebido: ${reais(g.data.recebido)}\nA receber: ${reais(g.data.a_receber)}\nVendas: ${g.data.vendas}`;
+  $("#listaVendas").replaceChildren(...(v.data?.length ? v.data.map((x) => {
+    const falta = x.valor_total - x.valor_pago;
+    const item = el(falta > 0 ? "button" : "p", "item",
+      `${x.ticket_numero} · ${reais(x.valor_pago)} de ${reais(x.valor_total)}${falta > 0 ? " · tocar para registrar pagamento" : ""}`);
+    if (falta > 0) item.onclick = async () => {
+      const digitado = prompt(`Quanto foi recebido agora? Falta ${reais(falta)}`);
+      if (!digitado) return;
+      const { error } = await db.rpc("registrar_pagamento", { p_venda: x.id, p_valor: Number(digitado.replace(",", ".")) || 0 });
+      if (error) alert(error.message);
+      carregarGanhos(cargo);
+    };
+    return item;
+  }) : [linha("Nenhuma venda registrada.")]));
+}
+
+async function carregarFinanceiro() {
+  const [b, d] = await Promise.all([db.rpc("balanco", { p_periodo: $("#periodo").value }),
+    db.from("despesas").select("*").order("data", { ascending: false }).limit(50)]);
+  $("#formDespesa").hidden = !souNox;
+  if (b.error) return ($("#balancoResumo").textContent = b.error.message);
+  const r = b.data;
+  $("#balancoResumo").textContent = [`Entradas: ${reais(r.entradas)}`, `Despesas: ${reais(r.despesas)}`,
+    `Prévia de ganhos: ${reais(r.lucro)}`, `A receber (todas as vendas): ${reais(r.a_receber)}`,
+    ...Object.entries(r.desfechos).map(([k, n]) => `${DESFECHOS[k]}: ${n}`)].join("\n");
+  $("#listaDespesas").replaceChildren(...(d.data?.length ? d.data.map((x) => {
+    const item = el(souNox ? "button" : "p", "item",
+      `${x.data.split("-").reverse().join("/")} · ${x.descricao} · ${reais(x.valor)}${souNox ? " · tocar para excluir" : ""}`);
+    if (souNox) item.onclick = async () => {
+      if (!(await perguntar(`Excluir a despesa "${x.descricao}"?`))) return;
+      const { error } = await db.from("despesas").delete().eq("id", x.id);
+      if (error) alert(error.message);
+      carregarFinanceiro();
+    };
+    return item;
+  }) : [linha("Nenhuma despesa lançada.")]));
+}
+$("#periodo").onchange = carregarFinanceiro;
+$("#formDespesa").onsubmit = async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const f = form.elements;
+  const nova = { descricao: f.descricao.value.trim(), valor: Number(f.valor.value) };
+  if (f.data.value) nova.data = f.data.value;
+  const { error } = await db.from("despesas").insert(nova);
+  form.querySelector(".erro").textContent = error ? error.message : "";
+  if (!error) form.reset();
+  carregarFinanceiro();
 };
