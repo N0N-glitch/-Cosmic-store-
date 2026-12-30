@@ -45,7 +45,7 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComAviso } })
   : null;
 
-console.info("Veltrix: versão 26 (GIF de espera)");
+console.info("Veltrix: versão 27 (gestão)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -312,15 +312,6 @@ function verDetalhes(id) {
 }
 
 // ===== PEDIDO DE ORÇAMENTO =====
-async function salvarPedidoSupabase(ticket, itens, total) {
-  if (!db) throw new Error("Supabase indisponível");
-  const { error } = await db.from("pedidos").insert([{
-    pacote: itens.map((i) => `${i.qtd}x ${i.nome}`).join(", "),
-    valor: total, status: "pendente", ticket_codigo: ticket
-  }]);
-  if (error) throw error;
-}
-
 async function finalizar() {
   const itens = itensDoCarrinho();
   if (!itens.length) return;
@@ -358,7 +349,6 @@ async function finalizar() {
       botao.disabled = false;
       return;
     }
-    salvarPedidoSupabase(data.numero, itens, total).catch((erro) => console.error("Erro ao salvar pedido:", erro));
     carrinho = {};
     try { localStorage.removeItem(CHAVE); } catch {}
     desenharCarrinho();
@@ -584,9 +574,9 @@ function passoExclusao(passo) {
 }
 
 const SISTEMAS = {
-  vendedor: { nome: "Sistema Vendedor", abas: { fila: "Tickets", atendimento: "Atendimento", futuro: "Bots" } },
-  admin: { nome: "Sistema Admin", abas: { fila: "Tickets", historico: "Tickets já atendidos", equipe: "Vendedores", futuro: "Bots" } },
-  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", fila: "Tickets", historico: "Tickets já atendidos", financeiro: "Financeiro", futuro: "Bots" } }
+  vendedor: { nome: "Sistema Vendedor", abas: { fila: "Tickets", atendimento: "Atendimento" } },
+  admin: { nome: "Sistema Admin", abas: { fila: "Tickets", historico: "Tickets já atendidos", equipe: "Vendedores" } },
+  super_admin: { nome: "Sistema SA", abas: { promover: "Promover conta", avisos: "Notificações e convites", atendimento: "Atendimento", fila: "Tickets", historico: "Tickets já atendidos", financeiro: "Balanço Geral" } }
 };
 
 async function meuCargo() {
@@ -800,7 +790,7 @@ const CARGOS = {
   },
   vendedor: {
     nome: "Vendedor", regra: "A senha precisa de 10+ caracteres, com maiúscula, minúscula e número.",
-    opcoes: { tickets: "Atender tickets", bots: "Usar bots (futuro)" },
+    opcoes: { tickets: "Atender tickets" },
     pode: "Orientar o cliente sobre a solução certa, explicar valores e o pagamento 50% + 50% e passar o Pix combinado.",
     obrigacoes: "Atender com respeito, proteger os dados dos clientes e nunca pedir senhas."
   },
@@ -1138,6 +1128,14 @@ function cartaoTicket(t, eu) {
     botao("Deixar para outro vendedor", "btn secundario", () => { ticketAberto = null; d.open = false; });
   } else {
     botao(t.vendedor_id === eu ? "Abrir chat" : "Ler conversa", "btn", () => abrirChat(t.id));
+    if (t.status === "encerrado" && chatCargo === "super_admin") botao("Excluir histórico deste ticket", "btn vermelho", () => {
+      const form = $("#formExcluirHist");
+      form.reset();
+      form.dataset.ticket = t.id;
+      form.querySelector(".erro").textContent = "";
+      $("#excluirHistTexto").textContent = `Excluir ${t.numero} e suas mensagens? Não há como desfazer. A venda continua no balanço.`;
+      $("#excluirHist").showModal();
+    });
   }
   d.append(s, corpo);
   return d;
@@ -1157,6 +1155,7 @@ const listarHistorico = () => listarTickets("#historicoTickets", db.from("ticket
   .eq("status", "encerrado").order("created_at", { ascending: false }).limit(100), "Nenhum ticket encerrado.");
 
 async function listarMeus() {
+  carregarDesempenho();
   aguardar("#listaMeus", "Carregando seus atendimentos...");
   const eu = await euId();
   const { data } = await db.from("tickets").select("*").eq("cliente_id", eu).order("created_at", { ascending: false });
@@ -1342,6 +1341,11 @@ function camposDesfecho() {
   });
 }
 formDesfecho.elements.desfecho.onchange = camposDesfecho;
+formDesfecho.oninput = () => {
+  const f = formDesfecho.elements;
+  const falta = f.desfecho.value === "pago_entrada" ? f.total.value - f.pago.value : f.desfecho.value === "nao_pago" ? +f.total.value : 0;
+  $("#faltaReceber").textContent = falta > 0 ? `Falta receber: ${reais(falta)}` : "";
+};
 formDesfecho.onsubmit = async (e) => {
   e.preventDefault();
   const f = formDesfecho.elements;
@@ -1389,38 +1393,113 @@ async function carregarGanhos(cargo) {
   }) : [linha("Nenhuma venda registrada.")]));
 }
 
+// ===== BALANÇO GERAL (o banco confere o cargo e faz os cálculos) =====
+const CORES = { pago_total: "#22c55e", pago_entrada: "#a5f3fc", nao_pago: "#fbbf24", nao_vendeu: "#c4b5fd", desistiu: "#f87171", suspeito: "#ef4444", outro: "#64748b" };
+const RISCOS = { perdas: "Perdas", inadimplencia: "A receber", custos: "Custos" };
+const metrica = (rotulo, valor) => {
+  const caixa = el("div", "metrica");
+  caixa.append(el("small", "", rotulo), el("strong", "", valor));
+  return caixa;
+};
+
 async function carregarFinanceiro() {
-  $("#balancoResumo").replaceChildren(espera("Calculando a prévia de ganhos..."));
+  $("#metricas").replaceChildren(espera("Calculando o balanço..."));
   aguardar("#listaDespesas", "Carregando despesas...");
   const [b, d] = await Promise.all([db.rpc("balanco", { p_periodo: $("#periodo").value }),
-    db.from("despesas").select("*").order("data", { ascending: false }).limit(50)]);
-  $("#formDespesa").hidden = !souNox;
-  if (b.error) return ($("#balancoResumo").textContent = b.error.message);
+    db.from("despesas").select("*").order("id", { ascending: false }).limit(50)]);
+  $("#novaDespesa").hidden = !souNox;
+  if (b.error) return $("#metricas").replaceChildren(linha(b.error.message));
   const r = b.data;
-  $("#balancoResumo").textContent = [`Entradas: ${reais(r.entradas)}`, `Despesas: ${reais(r.despesas)}`,
-    `Prévia de ganhos: ${reais(r.lucro)}`, `A receber (todas as vendas): ${reais(r.a_receber)}`,
-    ...Object.entries(r.desfechos).map(([k, n]) => `${DESFECHOS[k]}: ${n}`)].join("\n");
+  $("#metricas").replaceChildren(metrica("Entradas", reais(r.entradas)), metrica("Despesas", reais(r.despesas)),
+    metrica("Saldo", reais(r.lucro)), metrica("A receber (total)", reais(r.a_receber)));
+
+  const total = Object.values(r.desfechos).reduce((s, n) => s + n, 0);
+  let soma = 0;
+  const fatias = Object.entries(r.desfechos).map(([k, n]) => `${CORES[k]} ${(soma / total) * 100}% ${((soma += n) / total) * 100}%`);
+  $("#rosca").style.background = `conic-gradient(${total ? fatias.join(",") : "var(--borda) 0 100%"})`;
+  $("#roscaTotal").textContent = total;
+  $("#legenda").replaceChildren(...Object.entries(r.desfechos).map(([k, n]) => {
+    const item = el("li", "", `${DESFECHOS[k]}: ${n} (${Math.round((n / total) * 100)}%)`);
+    item.style.setProperty("--cor", CORES[k]);
+    return item;
+  }));
+  $("#riscos").replaceChildren(...Object.entries(r.riscos).map(([k, p]) => {
+    const coluna = el("div", `risco ${p >= 50 ? "alto" : p >= 25 ? "medio" : ""}`);
+    const barra = el("i");
+    barra.style.height = `${p}%`;
+    const trilho = el("span");
+    trilho.append(barra);
+    coluna.append(el("strong", "", `${p}%`), trilho, el("small", "", `${RISCOS[k]}: ${p >= 50 ? "alto" : p >= 25 ? "médio" : "baixo"}`));
+    return coluna;
+  }));
+
   $("#listaDespesas").replaceChildren(...(d.data?.length ? d.data.map((x) => {
-    const item = el(souNox ? "button" : "p", "item",
-      `${x.data.split("-").reverse().join("/")} · ${x.descricao} · ${reais(x.valor)}${souNox ? " · tocar para excluir" : ""}`);
-    if (souNox) item.onclick = async () => {
-      if (!(await perguntar(`Excluir a despesa "${x.descricao}"?`))) return;
-      const { error } = await db.from("despesas").delete().eq("id", x.id);
-      if (error) alert(error.message);
-      carregarFinanceiro();
-    };
+    const item = el("div", "item", `${x.data.split("-").reverse().join("/")} · ${reais(x.valor)} · ${x.categoria || "Sem categoria"}\n${x.descricao}\nMotivo: ${x.motivo || "-"}`);
+    if (souNox) {
+      const apagar = el("button", "btn secundario", "Excluir");
+      apagar.onclick = async () => {
+        if (!(await perguntar(`Excluir a despesa "${x.descricao}"?`))) return;
+        const { error } = await db.rpc("excluir_despesa", { p_id: x.id });
+        if (error) alert(error.message);
+        carregarFinanceiro();
+      };
+      item.append(document.createElement("br"), apagar);
+    }
     return item;
   }) : [linha("Nenhuma despesa lançada.")]));
 }
 $("#periodo").onchange = carregarFinanceiro;
+$("#novaDespesa").onclick = () => {
+  $("#formDespesa").reset();
+  $("#formDespesa .erro").textContent = "";
+  $("#despesa").showModal();
+};
+
+// envia um formulário sem permitir duplo clique
+async function enviar(form, acao) {
+  const botao = form.querySelector("button");
+  const aviso = form.querySelector(".erro");
+  botao.disabled = true;
+  aviso.textContent = "";
+  const erro = await acao();
+  botao.disabled = false;
+  aviso.textContent = erro || "";
+  return !erro;
+}
 $("#formDespesa").onsubmit = async (e) => {
   e.preventDefault();
-  const form = e.target;
-  const f = form.elements;
-  const nova = { descricao: f.descricao.value.trim(), valor: Number(f.valor.value) };
-  if (f.data.value) nova.data = f.data.value;
-  const { error } = await db.from("despesas").insert(nova);
-  form.querySelector(".erro").textContent = error ? error.message : "";
-  if (!error) form.reset();
-  carregarFinanceiro();
+  const f = e.target.elements;
+  const ok = await enviar(e.target, async () => (await db.rpc("lancar_despesa", {
+    p_valor: Number(f.valor.value) || 0, p_motivo: f.motivo.value, p_descricao: f.descricao.value, p_categoria: f.categoria.value
+  })).error?.message);
+  if (ok) { $("#despesa").close(); carregarFinanceiro(); }
 };
+$("#formExcluirHist").onsubmit = async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const ok = await enviar(form, async () => {
+    const { data, error } = await db.rpc("excluir_ticket_historico", { p_ticket: form.dataset.ticket, p_senha: form.elements.senha.value });
+    if (error) return error.message;
+    if (!data.ok) return data.erro === "bloqueado" ? "Muitas tentativas. Aguarde 1 minuto." : "Senha incorreta.";
+  });
+  form.elements.senha.value = "";
+  if (ok) { $("#excluirHist").close(); listarHistorico(); }
+};
+
+// ===== MEU DESEMPENHO (só os dados da própria conta) =====
+async function carregarDesempenho() {
+  const bloco = $("#blocoDesempenho");
+  bloco.hidden = true;
+  if (!["vendedor", "admin", "super_admin"].includes(chatCargo)) return;
+  const { data: r, error } = await db.rpc("meu_desempenho");
+  if (error) return;
+  bloco.hidden = false;
+  $("#meusNumeros").replaceChildren(metrica("Atendimentos", r.atendimentos), metrica("Vendas", r.vendas),
+    metrica("Vendido", reais(r.vendido)), metrica("A receber", reais(r.a_receber)));
+  const ranking = (titulo, campo) => {
+    const topo = r.servicos.filter((s) => s[campo] > 0).sort((a, b) => b[campo] - a[campo]).slice(0, 3);
+    return linha(`${titulo}\n${topo.map((s) => `${s.nome}: ${s[campo]}`).join("\n") || "Sem dados ainda"}`);
+  };
+  $("#meusServicos").replaceChildren(ranking("Mais vendidos", "vendidos"), ranking("Mais atendidos", "atendidos"), ranking("Mais desistências", "desistencias"));
+  $("#minhasDicas").replaceChildren(...r.dicas.map(linha));
+}
