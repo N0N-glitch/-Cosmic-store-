@@ -13,7 +13,7 @@ const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
   : null;
 
-console.info("Cosmic Store: versão 23 (destaque dinâmico por filtro, busca abaixo e animação reversível ao rolar)");
+console.info("Veltrix: versão 24 (nome atualizado, destaque dinâmico por filtro, busca abaixo e animação reversível ao rolar)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -147,7 +147,7 @@ function observar() {
 const MIDIA = { historia: "", fluxo: "" };
 document.querySelectorAll("[data-midia]").forEach((slot) => {
   const caminho = MIDIA[slot.dataset.midia];
-  if (caminho) slot.innerHTML = `<img src="${caminho}" alt="Mascote astronauta da Cosmic Store" loading="lazy">`;
+  if (caminho) slot.innerHTML = `<img src="${caminho}" alt="Mascote astronauta da Veltrix" loading="lazy">`;
 });
 
 // ===== NAVEGAÇÃO ENTRE PÁGINA INICIAL E CATÁLOGO =====
@@ -200,7 +200,7 @@ function produtoDestaqueAtual() {
 function desenharHero() {
   const p = produtoDestaqueAtual();
   const rotulo = filtro === "Todos"
-    ? "✦ Destaque da Cosmic Store"
+    ? "✦ Destaque da Veltrix"
     : `✦ Destaque em ${filtro}`;
   $("#hero").innerHTML = `
     <div class="hero-texto">
@@ -364,7 +364,7 @@ function montarMensagem() {
   const pix = formAtend.elements.pix.value.trim();
   $("#guiaServico").textContent = `${p.paraQuem} ${valor(p)}.`;
   formAtend.elements.texto.value = [
-    `Olá! Para o seu negócio, indico: ${p.nome}.`,
+    `Olá! Aqui é da Veltrix. Para o seu negócio, indico: ${p.nome}.`,
     p.proposta,
     total ? `Valor combinado: ${dinheiro(total)}. Entrada de ${dinheiro(total / 2)} e ${dinheiro(total / 2)} na entrega.` : `${valor(p)}. Pagamento 50% na entrada e 50% na entrega.`,
     "Domínio e hospedagem são orçados à parte.",
