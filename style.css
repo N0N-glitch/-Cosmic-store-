@@ -1453,3 +1453,23 @@ main,
 .gif-passo{display:block;width:120px;max-width:100%;margin:10px auto 0}
 .capa.mascote img{position:static;width:100%;height:auto;max-height:280px;object-fit:contain;padding:8px}
 @media(prefers-reduced-motion:reduce){.gif-espera{display:none!important}}
+
+/* ===== Gestão: métricas, gráficos e desfecho ===== */
+.metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.metrica{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--borda);border-radius:12px}
+.metrica small{color:var(--suave)}
+.metrica strong{font-family:"JetBrains Mono",monospace;font-size:1.15rem;overflow-wrap:anywhere}
+.rosca{width:170px;aspect-ratio:1;margin:0 auto;border-radius:50%;display:grid;place-items:center}
+.rosca span{width:64%;aspect-ratio:1;border-radius:50%;background:#11102a;display:grid;place-items:center;font-size:1.6rem}
+.legenda{list-style:none}
+.legenda li::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:3px;background:var(--cor)}
+.riscos{display:flex;gap:16px;justify-content:space-around;text-align:center}
+.risco{display:flex;flex-direction:column;align-items:center;gap:8px}
+.risco>span{display:flex;align-items:flex-end;width:36px;height:130px;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.risco i{width:100%;background:#22c55e;transform-origin:bottom;animation:subir .6s ease-out}
+.risco.medio i{background:#fbbf24}.risco.alto i{background:#ef4444}
+@keyframes subir{from{transform:scaleY(0)}}
+#listaDespesas .item,#meusServicos .item{white-space:pre-line}
+#formDesfecho label{padding:12px;border:1px solid var(--borda);border-radius:12px}
+.destaque-falta{color:#a5f3fc;font-weight:700}
+@media(prefers-reduced-motion:reduce){.risco i{animation:none}}
