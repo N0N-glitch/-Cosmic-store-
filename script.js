@@ -1,6 +1,38 @@
 const SUPABASE_URL = "https://mymtkjwctgmyeqimgpcp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_JFHVHHedFmETcOrSpZowqA_JTx4KvGT";
 
+// ===== ESPERA (GIF do astronauta) =====
+var GIF_ESPERA = "espera.gif"; // se mover o arquivo, mude aqui e no index.html
+var pendentes = 0, relogioEspera = null, avisoEspera = null;
+function espera(texto, classe = "") {
+  const caixa = Object.assign(document.createElement("div"), { className: `espera ${classe}` });
+  caixa.setAttribute("role", "status");
+  const gif = Object.assign(document.createElement("img"), { className: "gif-espera", src: GIF_ESPERA, alt: "" });
+  caixa.append(gif, Object.assign(document.createElement("span"), { textContent: texto }));
+  return caixa;
+}
+// mostra o GIF enquanto a lista ainda não tem conteúdo; o resultado o substitui
+function aguardar(seletor, texto = "Carregando...") {
+  const alvo = document.querySelector(seletor);
+  if (alvo && !alvo.children.length) alvo.replaceChildren(espera(texto));
+}
+// aviso flutuante para qualquer consulta que demore mais de 0,6 s (não bloqueia cliques)
+async function buscarComAviso(url, opcoes) {
+  if (++pendentes === 1) relogioEspera = setTimeout(() => {
+    avisoEspera ||= espera("Processando...", "flutuante");
+    // janelas abertas ficam por cima da página, então o aviso entra nelas
+    ([...document.querySelectorAll("dialog[open]")].pop() || document.body).append(avisoEspera);
+  }, 600);
+  try {
+    return await buscarComLog(url, opcoes);
+  } finally {
+    if (--pendentes === 0) {
+      clearTimeout(relogioEspera);
+      avisoEspera?.remove();
+    }
+  }
+}
+
 async function buscarComLog(url, opcoes) {
   const resposta = await fetch(url, opcoes);
   if (!resposta.ok) {
@@ -10,10 +42,10 @@ async function buscarComLog(url, opcoes) {
   return resposta;
 }
 const db = window.supabase
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComLog } })
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: buscarComAviso } })
   : null;
 
-console.info("Veltrix: versão 25 (vendas, ganhos e despesas)");
+console.info("Veltrix: versão 26 (GIF de espera)");
 
 const AVISO = "Domínio e hospedagem são orçados à parte. Pagamento: 50% na entrada e 50% na entrega. O vendedor alinha os detalhes e envia o Pix no atendimento.";
 const RAPIDO = "Em média, poucos dias", COMBINAR = "Sob consulta, definido no orçamento";
@@ -68,6 +100,7 @@ const arte = (p) => `
 
 document.addEventListener("error", (e) => {
   if (e.target.tagName !== "IMG") return;
+  if (e.target.classList.contains("gif-espera")) return e.target.remove();
   if (e.target.classList.contains("logo-img")) {
     e.target.remove();
     return;
@@ -144,7 +177,7 @@ function observar() {
 }
 
 // ===== MASCOTE =====
-const MIDIA = { historia: "", fluxo: "" };
+const MIDIA = { historia: GIF_ESPERA, fluxo: GIF_ESPERA };
 document.querySelectorAll("[data-midia]").forEach((slot) => {
   const caminho = MIDIA[slot.dataset.midia];
   if (caminho) slot.innerHTML = `<img src="${caminho}" alt="Mascote astronauta da Veltrix" loading="lazy">`;
@@ -596,7 +629,8 @@ async function mostrarPagina() {
   if (tela === "paginaMeus") listarMeus();
   if (tela === "paginaChat") {
     chatAssinatura = "";
-    $("#chatMsgs").replaceChildren();
+    $("#chatMsgs").replaceChildren(espera("Carregando conversa..."));
+    $("#chatEspera").hidden = true;
     $("#chatTitulo").textContent = "Carregando...";
     $("#chatInfo").textContent = $("#chatAviso").textContent = "";
     $("#formChat").hidden = $("#chatEncerrar").hidden = true;
@@ -846,6 +880,7 @@ function abrirSistema(cargo) {
 
 let pedidoBusca = 0;
 async function listarContas() {
+  aguardar("#listaContas", "Buscando contas...");
   const pedido = ++pedidoBusca;
   const termo = $("#buscaConta").value.trim().replace(/^@/, "");
   formPromo.elements.alvo.value = "";
@@ -871,6 +906,7 @@ async function listarContas() {
 }
 
 async function listarConvites() {
+  aguardar("#listaConvites", "Carregando convites...");
   const { data } = await db.from("convites_cargo").select("alvo_id, cargo, status")
     .order("criado_em", { ascending: false }).limit(20);
   const ids = (data || []).map((x) => x.alvo_id);
@@ -881,12 +917,14 @@ async function listarConvites() {
 }
 
 async function listarEquipe() {
+  aguardar("#listaEquipe", "Carregando equipe...");
   const { data } = await db.from("perfis").select("nome, nome_usuario").eq("tipo_conta", "vendedor").order("nome_usuario");
   $("#listaEquipe").replaceChildren(...(data?.length ? data.map((p) => linha(`${p.nome || "Sem nome"} · @${p.nome_usuario}`))
     : [linha("Nenhum vendedor visível para a sua conta.")]));
 }
 
 async function listarAvisos() {
+  aguardar("#avisos", "Carregando notificações...");
   const { data } = await db.from("notificacoes").select("id, mensagem")
     .eq("tipo", "convite_recusado").eq("lida", false).order("id", { ascending: false });
   $("#avisos").replaceChildren(...(data?.length ? [] : [linha("Nenhuma recusa pendente.")]), ...(data || []).map((n) => {
@@ -1106,6 +1144,7 @@ function cartaoTicket(t, eu) {
 }
 
 async function listarTickets(alvo, consulta, vazio) {
+  aguardar(alvo, "Carregando tickets...");
   const { data, error } = await consulta;
   if (error) console.error(`Erro ao listar tickets: ${error.code} - ${error.message}`);
   const eu = await euId();
@@ -1118,10 +1157,12 @@ const listarHistorico = () => listarTickets("#historicoTickets", db.from("ticket
   .eq("status", "encerrado").order("created_at", { ascending: false }).limit(100), "Nenhum ticket encerrado.");
 
 async function listarMeus() {
+  aguardar("#listaMeus", "Carregando seus atendimentos...");
   const eu = await euId();
   const { data } = await db.from("tickets").select("*").eq("cliente_id", eu).order("created_at", { ascending: false });
   $("#listaMeus").replaceChildren(...(data?.length ? data.map((t) => {
     const b = el("button", "item", `${t.numero} · ${STATUS[t.status]} · ${ha(t.created_at)}`);
+    if (t.status === "esperando") b.append(espera("Na fila", "mini"));
     b.onclick = () => abrirChat(t.id);
     return b;
   }) : [linha("Você ainda não abriu nenhum ticket.")]));
@@ -1150,6 +1191,12 @@ async function atualizarChat() {
   const admin = ["admin", "super_admin"].includes(chatCargo);
   $("#chatEncerrar").hidden = !(k && k.status !== "encerrado" &&
     (admin || k.vendedor_id === eu || (k.cliente_id === eu && k.status === "esperando")));
+  // aguardando atendente ou resposta do outro lado
+  const parte = k && (k.cliente_id === eu || k.vendedor_id === eu);
+  const aviso = !parte ? "" : k.status === "esperando" ? "Aguardando um atendente assumir..." :
+    k.status === "em_atendimento" && m.data?.at(-1)?.autor_id === eu ? "Aguardando resposta..." : "";
+  $("#chatEspera").hidden = !aviso;
+  $("#chatEspera span").textContent = aviso;
   const assinatura = `${id}:${m.data?.length}`;
   if (assinatura === chatAssinatura) return;
   chatAssinatura = assinatura;
@@ -1217,6 +1264,7 @@ $("#abrirCarrinho").addEventListener("click", async () => {
 
 // ===== ALERTAS (Nox) E SENHA DE 30+ (Super Admin) =====
 async function listarAlertas() {
+  aguardar("#listaAlertas", "Carregando alertas...");
   const { data } = await db.from("alertas_seguranca").select("mensagem, criado_em").order("id", { ascending: false }).limit(20);
   $("#listaAlertas").replaceChildren(...(data?.length ? data.map((a) =>
     linha(`${new Date(a.criado_em).toLocaleString("pt-BR")} · ${a.mensagem}`)) : [linha("Nenhum alerta.")]));
@@ -1316,10 +1364,15 @@ async function carregarGanhos(cargo) {
   const bloco = $("#blocoGanhos");
   bloco.hidden = true;
   if (!["vendedor", "admin", "super_admin"].includes(cargo)) return;
+  bloco.hidden = false;
+  $("#ganhosResumo").textContent = "";
+  $("#listaVendas").replaceChildren(espera("Carregando suas vendas..."));
   const [g, v] = await Promise.all([db.rpc("meus_ganhos"),
     db.from("vendas").select("*").eq("vendedor_id", await euId()).gt("valor_total", 0).order("criado_em", { ascending: false }).limit(30)]);
-  if (g.error) return console.error(`Erro nos ganhos: ${g.error.message}`);
-  bloco.hidden = false;
+  if (g.error) {
+    bloco.hidden = true;
+    return console.error(`Erro nos ganhos: ${g.error.message}`);
+  }
   $("#ganhosResumo").textContent = `Recebido: ${reais(g.data.recebido)}\nA receber: ${reais(g.data.a_receber)}\nVendas: ${g.data.vendas}`;
   $("#listaVendas").replaceChildren(...(v.data?.length ? v.data.map((x) => {
     const falta = x.valor_total - x.valor_pago;
@@ -1337,6 +1390,8 @@ async function carregarGanhos(cargo) {
 }
 
 async function carregarFinanceiro() {
+  $("#balancoResumo").replaceChildren(espera("Calculando a prévia de ganhos..."));
+  aguardar("#listaDespesas", "Carregando despesas...");
   const [b, d] = await Promise.all([db.rpc("balanco", { p_periodo: $("#periodo").value }),
     db.from("despesas").select("*").order("data", { ascending: false }).limit(50)]);
   $("#formDespesa").hidden = !souNox;
