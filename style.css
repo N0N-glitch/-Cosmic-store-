@@ -101,7 +101,7 @@ h3,
   line-height: 1.15;
 }
 
-/* Cabeçalho compacto em linha única: Logo + nome à esquerda, Carrinho + Menu à direita */
+/* Cabeçalho compacto em linha única: Logo + Veltrix à esquerda, Carrinho + Menu à direita */
 .topo {
   position: sticky;
   top: 0;
@@ -162,7 +162,7 @@ h3,
   flex: none;
 }
 
-/* Vitrine inicial com estética refinada */
+/* Vitrine inicial da Veltrix */
 .hero-apresentacao {
   padding: clamp(48px, 8vw, 92px) var(--margem) clamp(40px, 6vw, 72px);
   background:
